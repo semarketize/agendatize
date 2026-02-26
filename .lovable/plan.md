@@ -1,37 +1,47 @@
 
 
-# Auto-publicação da Loja Pública
+# Fix: Datas e horários indisponíveis no agendamento público
 
-## Abordagem
-Criar uma função PostgreSQL `sync_loja_publica` que agrega os dados e faz upsert na `loja_publica`, e triggers nas tabelas `servicos`, `profissionais`, `configuracao_horario`, `bloqueio_horario` e `profiles` que chamam essa função automaticamente a cada INSERT/UPDATE/DELETE.
+## Diagnóstico
+A tabela `configuracao_horario` está vazia -- nenhum horário de funcionamento foi configurado. Sem esses dados, o calendário público desabilita todos os dias e nenhum slot é gerado.
 
-Assim, qualquer alteração nessas tabelas atualiza a loja automaticamente, sem ação manual.
+O `HorariosTab` mostra valores padrão na UI mas só salva no banco quando o usuário clica "Salvar Todos". Se nunca salvou, a loja pública não tem horários.
 
-## Alterações
+## Solução
+Auto-salvar os horários padrão (seg-sex 08:00-18:00) no banco quando o componente `HorariosTab` detecta que não existem registros. Isso garante que a loja pública tenha horários desde o primeiro acesso.
 
-### 1. Migration SQL
-Criar a função `sync_loja_publica(p_prestador_id uuid)` que:
-- Busca dados de `profiles`, `servicos` (ativos), `profissionais` (ativos), `configuracao_horario`, `bloqueio_horario` (ativos), `agendamentos` (futuros)
-- Faz UPSERT na `loja_publica` usando `ON CONFLICT (prestador_id)`
-- Precisa adicionar UNIQUE constraint em `loja_publica.prestador_id` se ainda nao existe
+## Alteração em `src/components/configuracoes/HorariosTab.tsx`
 
-Criar 5 trigger functions + triggers:
-- `trg_sync_loja_servicos` em `servicos` (AFTER INSERT/UPDATE/DELETE) -- usa `NEW.prestador_id` ou `OLD.prestador_id`
-- `trg_sync_loja_profissionais` em `profissionais` -- usa `NEW.owner_id` ou `OLD.owner_id`
-- `trg_sync_loja_horarios` em `configuracao_horario` -- usa `NEW.prestador_id` ou `OLD.prestador_id`
-- `trg_sync_loja_bloqueios` em `bloqueio_horario` -- usa `NEW.prestador_id` ou `OLD.prestador_id`
-- `trg_sync_loja_profiles` em `profiles` -- usa `NEW.id` ou `OLD.id`
+No `useEffect` (linha 44-73), após o fetch retornar vazio (`data.length === 0`), inserir automaticamente os 7 dias com valores padrão no banco via `supabase.from("configuracao_horario").insert(...)` e atualizar o state com os IDs retornados.
 
-A trigger function genérica chama `sync_loja_publica` com o ID do prestador.
+```typescript
+// Dentro do .then({ data }) no useEffect:
+if (!data || data.length === 0) {
+  // Auto-create default schedule
+  const defaults = Array.from({ length: 7 }, (_, i) => ({
+    prestador_id: user.id,
+    dia_semana: i,
+    ativo: i >= 1 && i <= 5,
+    horario_inicio: "08:00",
+    horario_fim: "18:00",
+    intervalo_inicio: "12:00",
+    intervalo_fim: "13:00",
+    tempo_buffer: 15,
+    profissional_id: null,
+  }));
+  const { data: inserted } = await supabase
+    .from("configuracao_horario")
+    .insert(defaults)
+    .select();
+  // Update state with inserted IDs
+  if (inserted) {
+    setDays(prev => prev.map(d => {
+      const found = inserted.find(r => r.dia_semana === d.dia_semana);
+      return found ? { ...d, id: found.id } : d;
+    }));
+  }
+}
+```
 
-### 2. Atualizar `LojaPublicaTab.tsx`
-- Remover botão "Publicar/Atualizar" e lógica de publicação manual
-- Manter apenas: link da loja, botão copiar, botão abrir, switch ativar/desativar
-- Auto-criar a loja na primeira visita se não existir (chamar `publishLojaPublica` uma vez)
-- Mostrar texto informativo: "A loja é atualizada automaticamente quando você altera serviços, profissionais ou horários"
-
-### 3. Simplificar `LojaPublicaTab`
-- Remover estados `publishing`
-- Remover import de `publishLojaPublica` (pode manter para criação inicial)
-- UI mais limpa sem botão de publicação
+Isso fará com que os triggers já existentes atualizem a `loja_publica` automaticamente com os horários padrão, tornando as datas disponíveis no agendamento público.
 
