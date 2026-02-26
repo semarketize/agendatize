@@ -22,7 +22,7 @@ export default function LojaPublicaTab() {
   const lojaUrl = user ? `${window.location.origin}/agendamento-publico?prestador=${user.id}` : "";
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     supabase.from("loja_publica").select("ativa").eq("prestador_id", user.id).maybeSingle().then(({ data }) => {
       if (data) { setAtiva(data.ativa ?? false); setExists(true); }
       setLoading(false);

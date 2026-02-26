@@ -18,7 +18,7 @@ export default function DiagnosticoTab() {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     setLoading(true);
     const [s, p, h, l] = await Promise.all([
       supabase.from("servicos").select("id", { count: "exact", head: true }).eq("prestador_id", user.id).eq("ativo", true),
