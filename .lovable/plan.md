@@ -1,60 +1,68 @@
 
 
-# Correções e Funcionalidades Faltantes
+# Fase 4 — Agendamento Público
 
-## Erros Identificados
+## Visão Geral
+Página pública acessível via `/agendamento-publico?prestador={id}` onde clientes (sem login) podem visualizar serviços, escolher profissional, data/hora e agendar online. A página lê dados da tabela `loja_publica` (já configurada com RLS pública para SELECT) e insere na tabela `agendamentos` (já tem policy pública para INSERT).
 
-### 1. Console Error: DiagnosticoTab ref warning
-`TabsContent` tenta passar ref para `DiagnosticoTab` que é um function component sem `forwardRef`. O mesmo ocorre com `Relatorios`. Isso acontece porque as páginas placeholder e o DiagnosticoTab são exportados como function components simples usados dentro de componentes que tentam passar refs.
+## Arquivos a criar
 
-### 2. Páginas Placeholder (ainda não implementadas)
-- **Agendamentos** (`src/pages/Agendamentos.tsx`): Apenas texto placeholder, sem filtros, lista, ou funcionalidade real
-- **Relatórios** (`src/pages/Relatorios.tsx`): Apenas texto placeholder, sem gráficos ou métricas
+### 1. `src/pages/AgendamentoPublico.tsx`
+Página principal com stepper de 4 etapas:
+- **Step 1 — Serviço**: Grid de cards dos serviços ativos (imagem, nome, preço, duração). Seleciona um.
+- **Step 2 — Profissional** (opcional): Cards dos profissionais que atendem o serviço selecionado (filtro via `servicos_ids`). Opção "Sem preferência".
+- **Step 3 — Data e Horário**: Calendário (próximos 30 dias), gera slots disponíveis com base em `configuracao_horario`, bloqueios e agendamentos existentes. Respeita `tempo_buffer`.
+- **Step 4 — Dados do Cliente**: Nome, telefone, email (opcional), observações, campo de cupom com validação. Resumo do agendamento. Botão "Confirmar Agendamento".
 
-### 3. Sidebar "Visualizar Loja" aponta para `/agendar` que não existe
-A rota `/agendar` não está definida no `App.tsx`. Deveria apontar para `/agendamento-publico` ou a rota pública correspondente (Fase 4).
+Lógica de disponibilidade:
+- Busca dados da `loja_publica` (prestador_info, servicos, profissionais, configuracoes_horario_json, bloqueios_horario, agendamentos)
+- Calcula slots livres: para cada dia, gera slots de acordo com horário de funcionamento, remove intervalos, remove slots ocupados por agendamentos existentes, remove slots dentro de bloqueios, aplica buffer entre agendamentos
 
-### 4. NovoAgendamentoModal sem tratamento de erro
-O `handleSave` não tem try/catch, vai falhar silenciosamente se houver erro.
+Header com logo/nome do negócio do prestador, cor primária aplicada dinamicamente.
 
-## Plano de Implementação
+### 2. `src/pages/AgendamentoConfirmado.tsx`
+Tela de sucesso pós-agendamento:
+- Ícone de check animado
+- Resumo: serviço, profissional, data/hora, valor
+- Botão WhatsApp (se prestador tem whatsapp configurado)
+- Botão "Agendar outro serviço"
 
-### Tarefa 1: Corrigir erros de console (ref warnings)
-- O warning vem do Radix `TabsContent` passando ref. Não é bloqueante mas é ruído. Ignorar por agora pois é um warning do React 18 com function components em slots Radix.
+### 3. Atualizar `src/App.tsx`
+- Adicionar rotas públicas:
+  - `/agendamento-publico` → `AgendamentoPublico`
+  - `/agendamento-confirmado` → `AgendamentoConfirmado`
+- Essas rotas ficam FORA do `AppLayout` (sem sidebar, sem auth)
 
-### Tarefa 2: Implementar página de Agendamentos completa
-Substituir placeholder por página funcional:
-- Header com filtros: data range (input date), status (select), busca por nome/telefone
-- Grid/lista de cards de agendamentos com: cliente, serviço, profissional, horário, status (badge colorido), valor
-- Badges de status: `agendado` (azul), `confirmado` (verde), `realizado` (primary), `cancelado` (vermelho), `nao_compareceu` (cinza)
-- Botões de ação: confirmar, concluir, cancelar, WhatsApp
-- Usar `useAgendamentosMes` existente + criar query com filtros
-- Atualização de status via mutation
+## Lógica de Slots (dentro do componente)
+```text
+Para cada dia selecionado:
+1. Verificar dia_semana no configuracao_horario → se inativo, sem slots
+2. Gerar slots de horario_inicio até horario_fim com intervalo = duracao do serviço
+3. Remover slots dentro do intervalo (intervalo_inicio → intervalo_fim)
+4. Remover slots que colidem com agendamentos existentes (data_hora → data_fim)
+5. Remover slots que colidem com bloqueios ativos
+6. Aplicar buffer: slot_inicio >= agendamento_anterior.data_fim + buffer
+```
 
-### Tarefa 3: Implementar página de Relatórios
-Substituir placeholder por página com:
-- 4 KPI cards (reusar lógica do Dashboard)
-- Gráfico de faturamento mensal (últimos 6 meses) com Recharts `BarChart`
-- Gráfico de agendamentos por status com `PieChart`
-- Hook `useRelatoriosData` para buscar dados agregados
+## Cupom
+- Campo de código no step 4
+- Botão "Aplicar" busca cupom ativo na `loja_publica` (dados já agregados) ou diretamente via query pública na tabela `cupons`
+- Se válido: calcula desconto (percentual ou fixo), mostra valor final
+- Se inválido/expirado/esgotado: mostra erro
 
-### Tarefa 4: Corrigir link da Sidebar
-- Atualizar `AppSidebar.tsx`: mudar `/agendar` para `/agendamento-publico` (rota futura da Fase 4)
-
-### Tarefa 5: Adicionar try/catch no NovoAgendamentoModal
-- Envolver `createMutation.mutateAsync` em try/catch com toast de erro
-
-## Arquivos a criar/modificar
-
-| Arquivo | Ação |
-|---|---|
-| `src/pages/Agendamentos.tsx` | Reescrever com funcionalidade completa |
-| `src/hooks/useAgendamentos.ts` | Adicionar mutation de update status |
-| `src/pages/Relatorios.tsx` | Reescrever com gráficos Recharts |
-| `src/hooks/useRelatoriosData.ts` | Criar hook para dados de relatórios |
-| `src/components/AppSidebar.tsx` | Corrigir URL do link da loja |
-| `src/components/dashboard/NovoAgendamentoModal.tsx` | Adicionar tratamento de erro |
+## Insert do Agendamento
+- Usa `supabase.from("agendamentos").insert()` como anon (RLS permite INSERT público com validação de campos)
+- Campos: prestador_id, servico_id, profissional_id, data_hora, data_fim, cliente_nome, cliente_telefone, cliente_email, observacoes, valor_final, valor_desconto, cupom_aplicado
 
 ## Sem mudanças no banco
-Todas as tabelas e policies necessárias já existem.
+- Todas as tabelas e policies necessárias já existem
+- `agendamentos` já tem policy pública para INSERT
+- `loja_publica` já tem policy pública para SELECT
+- `cupons` já tem policy pública para SELECT (ativos)
+
+## Design
+- Responsivo mobile-first (clientes acessam pelo celular)
+- Cor primária do prestador aplicada via CSS variables inline
+- Sem necessidade de login do cliente
+- Animações suaves com framer-motion nas transições de step
 
