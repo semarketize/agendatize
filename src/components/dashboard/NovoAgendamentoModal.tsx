@@ -49,21 +49,25 @@ export default function NovoAgendamentoModal({ open, onOpenChange, selectedDate 
     const startDate = new Date(`${date}T${time}:00`);
     const endDate = addMinutes(startDate, servico?.duracao || 30);
 
-    await createMutation.mutateAsync({
-      prestador_id: user!.id,
-      servico_id: servicoId,
-      profissional_id: profissionalId || null,
-      data_hora: startDate.toISOString(),
-      data_fim: endDate.toISOString(),
-      cliente_nome: clienteNome,
-      cliente_telefone: clienteTelefone,
-      cliente_email: clienteEmail || null,
-      observacoes: observacoes || null,
-      valor_final: servico?.preco || 0,
-    });
-    toast({ title: "Agendamento criado!" });
-    reset();
-    onOpenChange(false);
+    try {
+      await createMutation.mutateAsync({
+        prestador_id: user!.id,
+        servico_id: servicoId,
+        profissional_id: profissionalId || null,
+        data_hora: startDate.toISOString(),
+        data_fim: endDate.toISOString(),
+        cliente_nome: clienteNome,
+        cliente_telefone: clienteTelefone,
+        cliente_email: clienteEmail || null,
+        observacoes: observacoes || null,
+        valor_final: servico?.preco || 0,
+      });
+      toast({ title: "Agendamento criado!" });
+      reset();
+      onOpenChange(false);
+    } catch (err: any) {
+      toast({ title: "Erro ao criar agendamento", description: err?.message || "Tente novamente.", variant: "destructive" });
+    }
   };
 
   return (

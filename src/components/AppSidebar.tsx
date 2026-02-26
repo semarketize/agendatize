@@ -38,7 +38,7 @@ export function AppSidebar() {
   const [linkCopied, setLinkCopied] = useState(false);
 
   const handleCopyLink = () => {
-    const link = `${window.location.origin}/agendar?prestador=${user?.id}`;
+    const link = `${window.location.origin}/agendamento-publico?prestador=${user?.id}`;
     navigator.clipboard.writeText(link);
     setLinkCopied(true);
     toast.success("Link copiado!");
@@ -107,7 +107,7 @@ export function AppSidebar() {
               variant="ghost"
               size="sm"
               className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
-              onClick={() => window.open(`/agendar?prestador=${user?.id}`, "_blank")}>
+              onClick={() => window.open(`/agendamento-publico?prestador=${user?.id}`, "_blank")}>
 
                 <Store className="h-4 w-4" />
                 Visualizar Loja
