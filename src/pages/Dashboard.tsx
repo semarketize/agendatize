@@ -1,20 +1,15 @@
 import { useState } from "react";
-import { Calendar, DollarSign, Users, TrendingUp, Shield, ArrowRight } from "lucide-react";
+import { Calendar, DollarSign, Users, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useDashboardMetrics } from "@/hooks/useDashboardMetrics";
-import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { formatCurrency } from "@/utils/dateUtils";
 import CalendarioMensal from "@/components/dashboard/CalendarioMensal";
 import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
-import { useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
   const { data: metrics } = useDashboardMetrics();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>();
-  const { isAdmin } = useAdminCheck();
-  const navigate = useNavigate();
 
   const cards = [
     { title: "Agendamentos Hoje", value: metrics?.agendamentosHoje?.toString() || "0", icon: Calendar, gradient: "from-primary to-secondary" },
@@ -31,25 +26,6 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-
-      {isAdmin && (
-        <Card className="border-primary/20 bg-primary/5 shadow-lg cursor-pointer hover:shadow-xl transition-shadow" onClick={() => navigate("/admin")}>
-          <CardContent className="flex items-center justify-between p-5">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-                <Shield className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <div>
-                <p className="font-bold text-foreground">Painel Super Administrativo</p>
-                <p className="text-sm text-muted-foreground">Gerencie usuários, lojas e veja relatórios globais</p>
-              </div>
-            </div>
-            <Button variant="ghost" size="icon">
-              <ArrowRight className="h-5 w-5 text-primary" />
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map((m) => (
