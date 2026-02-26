@@ -444,6 +444,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      sync_loja_publica: {
+        Args: { p_prestador_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"

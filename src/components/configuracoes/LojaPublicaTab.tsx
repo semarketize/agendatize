@@ -8,14 +8,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { publishLojaPublica } from "@/utils/lojaPublicaUtils";
-import { Copy, ExternalLink, Upload, Loader2, Check } from "lucide-react";
+import { Copy, ExternalLink, Loader2, Check, Info } from "lucide-react";
 
 export default function LojaPublicaTab() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [ativa, setAtiva] = useState(false);
   const [exists, setExists] = useState(false);
-  const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -23,10 +22,31 @@ export default function LojaPublicaTab() {
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
-    supabase.from("loja_publica").select("ativa").eq("prestador_id", user.id).maybeSingle().then(({ data }) => {
-      if (data) { setAtiva(data.ativa ?? false); setExists(true); }
+
+    const init = async () => {
+      const { data } = await supabase
+        .from("loja_publica")
+        .select("ativa")
+        .eq("prestador_id", user.id)
+        .maybeSingle();
+
+      if (data) {
+        setAtiva(data.ativa ?? false);
+        setExists(true);
+      } else {
+        // Auto-create on first visit
+        try {
+          await publishLojaPublica(user.id);
+          setExists(true);
+          setAtiva(true);
+        } catch {
+          // silent fail
+        }
+      }
       setLoading(false);
-    });
+    };
+
+    init();
   }, [user]);
 
   const toggleAtiva = async (value: boolean) => {
@@ -35,20 +55,6 @@ export default function LojaPublicaTab() {
     if (exists) {
       await supabase.from("loja_publica").update({ ativa: value }).eq("prestador_id", user.id);
     }
-  };
-
-  const publish = async () => {
-    if (!user) return;
-    setPublishing(true);
-    try {
-      await publishLojaPublica(user.id);
-      setExists(true);
-      setAtiva(true);
-      toast({ title: "Loja publicada com sucesso!" });
-    } catch {
-      toast({ title: "Erro ao publicar loja", variant: "destructive" });
-    }
-    setPublishing(false);
   };
 
   const copyLink = () => {
@@ -78,18 +84,16 @@ export default function LojaPublicaTab() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Switch checked={ativa} onCheckedChange={toggleAtiva} disabled={!exists} />
+          <Switch checked={ativa} onCheckedChange={toggleAtiva} />
           <Label>Loja {ativa ? "Ativa" : "Inativa"}</Label>
-          {!exists && <span className="text-xs text-muted-foreground">(publique primeiro)</span>}
         </div>
 
-        <Button onClick={publish} disabled={publishing} className="w-full md:w-auto">
-          {publishing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Upload className="h-4 w-4 mr-2" />}
-          {exists ? "Atualizar Loja" : "Publicar Loja"}
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Ao publicar, os dados de perfil, serviços, profissionais e horários serão agregados e disponibilizados publicamente.
-        </p>
+        <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 p-3">
+          <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
+          <p className="text-sm text-muted-foreground">
+            A loja é atualizada automaticamente quando você altera serviços, profissionais ou horários.
+          </p>
+        </div>
       </CardContent>
     </Card>
   );
