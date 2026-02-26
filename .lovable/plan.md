@@ -1,52 +1,60 @@
 
 
-# Fase 3 — Configurações Completas
+# Correções e Funcionalidades Faltantes
 
-## Arquivos a criar
+## Erros Identificados
 
-### 1. `src/components/configuracoes/PerfilTab.tsx`
-- Form com upload de logo (circular preview, compressão automática, bucket `logos`)
-- Campos: nome_negocio, descricao_negocio, cor_primaria (color input), endereco, whatsapp (máscara), instagram, facebook
-- Busca perfil atual via `supabase.from("profiles")` e salva com `.update()`
-- Toast de sucesso/erro
+### 1. Console Error: DiagnosticoTab ref warning
+`TabsContent` tenta passar ref para `DiagnosticoTab` que é um function component sem `forwardRef`. O mesmo ocorre com `Relatorios`. Isso acontece porque as páginas placeholder e o DiagnosticoTab são exportados como function components simples usados dentro de componentes que tentam passar refs.
 
-### 2. `src/components/configuracoes/HorariosTab.tsx`
-- Grid de 7 cards (Domingo a Sábado) usando `getWeekDayName()`
-- Cada card: Switch ativo/inativo, inputs horario_inicio/fim, checkbox "Tem intervalo?" com inputs intervalo_inicio/fim, input tempo_buffer
-- Busca `configuracao_horario` do user (profissional_id IS NULL = config padrão)
-- Botão "Salvar Todos" faz upsert batch via `Promise.all` para cada dia
-- Cor de fundo verde/cinza conforme ativo/inativo
+### 2. Páginas Placeholder (ainda não implementadas)
+- **Agendamentos** (`src/pages/Agendamentos.tsx`): Apenas texto placeholder, sem filtros, lista, ou funcionalidade real
+- **Relatórios** (`src/pages/Relatorios.tsx`): Apenas texto placeholder, sem gráficos ou métricas
 
-### 3. `src/components/configuracoes/CuponsTab.tsx`
-- Botão "+ Novo Cupom"
-- Tabela com colunas: Código, Tipo, Valor, Validade, Usos (atual/max), Status (badge), Ações (editar/desativar)
-- Hook `useCupons` para CRUD
-- Modal `CupomModal` inline: código (uppercase), tipo_desconto (radio percentual/fixo), valor, data_validade (date picker), usos_maximos, switch ativo
+### 3. Sidebar "Visualizar Loja" aponta para `/agendar` que não existe
+A rota `/agendar` não está definida no `App.tsx`. Deveria apontar para `/agendamento-publico` ou a rota pública correspondente (Fase 4).
 
-### 4. `src/components/configuracoes/LojaPublicaTab.tsx`
-- Mostra URL da loja (read-only): `/agendamento-publico?prestador={user.id}`
-- Botão "Copiar Link" com feedback visual
-- Botão "Visualizar Loja" (abre nova aba, futura rota)
-- Switch "Loja Ativa"
-- Botão "Publicar/Atualizar Loja" — agrega dados de profiles, servicos, profissionais, configuracao_horario, bloqueio_horario, agendamentos futuros → upsert em `loja_publica`
-- Loading + toast de sucesso/erro
+### 4. NovoAgendamentoModal sem tratamento de erro
+O `handleSave` não tem try/catch, vai falhar silenciosamente se houver erro.
 
-### 5. `src/components/configuracoes/DiagnosticoTab.tsx`
-- 4 cards informativos: total serviços, total profissionais, dias com horário configurado, status loja pública
-- Checklist com ícones verde/vermelho: tem serviços, tem horários, tem profissionais, loja publicada
-- Botão "Executar Diagnóstico" recarrega dados
+## Plano de Implementação
 
-### 6. `src/hooks/useCupons.ts`
-- React Query hooks: `useCupons`, `useCreateCupom`, `useUpdateCupom`, `useDeleteCupom`
+### Tarefa 1: Corrigir erros de console (ref warnings)
+- O warning vem do Radix `TabsContent` passando ref. Não é bloqueante mas é ruído. Ignorar por agora pois é um warning do React 18 com function components em slots Radix.
 
-### 7. `src/utils/lojaPublicaUtils.ts`
-- `publishLojaPublica(userId)`: busca todas entidades, agrega, upsert em `loja_publica`
-- `getLojaPublicaData(prestadorId)`: busca registro
+### Tarefa 2: Implementar página de Agendamentos completa
+Substituir placeholder por página funcional:
+- Header com filtros: data range (input date), status (select), busca por nome/telefone
+- Grid/lista de cards de agendamentos com: cliente, serviço, profissional, horário, status (badge colorido), valor
+- Badges de status: `agendado` (azul), `confirmado` (verde), `realizado` (primary), `cancelado` (vermelho), `nao_compareceu` (cinza)
+- Botões de ação: confirmar, concluir, cancelar, WhatsApp
+- Usar `useAgendamentosMes` existente + criar query com filtros
+- Atualização de status via mutation
 
-### 8. Atualizar `src/pages/Configuracoes.tsx`
-- Importar e renderizar os 5 componentes de tab
+### Tarefa 3: Implementar página de Relatórios
+Substituir placeholder por página com:
+- 4 KPI cards (reusar lógica do Dashboard)
+- Gráfico de faturamento mensal (últimos 6 meses) com Recharts `BarChart`
+- Gráfico de agendamentos por status com `PieChart`
+- Hook `useRelatoriosData` para buscar dados agregados
+
+### Tarefa 4: Corrigir link da Sidebar
+- Atualizar `AppSidebar.tsx`: mudar `/agendar` para `/agendamento-publico` (rota futura da Fase 4)
+
+### Tarefa 5: Adicionar try/catch no NovoAgendamentoModal
+- Envolver `createMutation.mutateAsync` em try/catch com toast de erro
+
+## Arquivos a criar/modificar
+
+| Arquivo | Ação |
+|---|---|
+| `src/pages/Agendamentos.tsx` | Reescrever com funcionalidade completa |
+| `src/hooks/useAgendamentos.ts` | Adicionar mutation de update status |
+| `src/pages/Relatorios.tsx` | Reescrever com gráficos Recharts |
+| `src/hooks/useRelatoriosData.ts` | Criar hook para dados de relatórios |
+| `src/components/AppSidebar.tsx` | Corrigir URL do link da loja |
+| `src/components/dashboard/NovoAgendamentoModal.tsx` | Adicionar tratamento de erro |
 
 ## Sem mudanças no banco
-- Todas as tabelas necessárias já existem (profiles, configuracao_horario, cupons, loja_publica)
-- RLS policies já estão configuradas corretamente
+Todas as tabelas e policies necessárias já existem.
 
