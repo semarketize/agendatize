@@ -12,6 +12,8 @@ import Servicos from "./pages/Servicos";
 import Profissionais from "./pages/Profissionais";
 import Relatorios from "./pages/Relatorios";
 import Configuracoes from "./pages/Configuracoes";
+import AgendamentoPublico from "./pages/AgendamentoPublico";
+import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +28,8 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/agendamento-publico" element={<AgendamentoPublico />} />
+            <Route path="/agendamento-confirmado" element={<AgendamentoConfirmado />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/agendamentos" element={<Agendamentos />} />
