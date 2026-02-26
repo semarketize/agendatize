@@ -1,8 +1,44 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
-import { Outlet } from "react-router-dom";
+import { Outlet, Navigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2 } from "lucide-react";
 
 export function AppLayout() {
+  const { user, loading: authLoading } = useAuth();
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !user) {
+      setCheckingOnboarding(false);
+      return;
+    }
+    supabase
+      .from("profiles")
+      .select("nome_negocio")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => {
+        setNeedsOnboarding(!data?.nome_negocio);
+        setCheckingOnboarding(false);
+      });
+  }, [user, authLoading]);
+
+  if (authLoading || checkingOnboarding) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (needsOnboarding) {
+    return <Navigate to="/onboarding" replace />;
+  }
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full agendatize-bg">
