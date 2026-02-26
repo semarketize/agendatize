@@ -1,19 +1,33 @@
+import { useState } from "react";
 import { Calendar, DollarSign, Users, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const metrics = [
-  { title: "Agendamentos Hoje", value: "0", icon: Calendar, gradient: "from-primary to-secondary" },
-  { title: "Faturamento Mensal", value: "R$ 0,00", icon: DollarSign, gradient: "from-success to-emerald-400" },
-  { title: "Total de Clientes", value: "0", icon: Users, gradient: "from-purple-500 to-pink-500" },
-  { title: "Taxa de Conclusão", value: "0%", icon: TrendingUp, gradient: "from-warning to-orange-400" },
-];
+import { useDashboardMetrics } from "@/hooks/useDashboardMetrics";
+import { formatCurrency } from "@/utils/dateUtils";
+import CalendarioMensal from "@/components/dashboard/CalendarioMensal";
+import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
 
 export default function Dashboard() {
+  const { data: metrics } = useDashboardMetrics();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date>();
+
+  const cards = [
+    { title: "Agendamentos Hoje", value: metrics?.agendamentosHoje?.toString() || "0", icon: Calendar, gradient: "from-primary to-secondary" },
+    { title: "Faturamento Mensal", value: metrics ? formatCurrency(metrics.faturamento) : "R$ 0,00", icon: DollarSign, gradient: "from-success to-emerald-400" },
+    { title: "Total de Clientes", value: metrics?.totalClientes?.toString() || "0", icon: Users, gradient: "from-purple-500 to-pink-500" },
+    { title: "Taxa de Conclusão", value: `${metrics?.taxaConclusao || 0}%`, icon: TrendingUp, gradient: "from-warning to-orange-400" },
+  ];
+
+  const handleDayClick = (date: Date) => {
+    setSelectedDate(date);
+    setModalOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {metrics.map((m) => (
+        {cards.map((m) => (
           <Card key={m.title} className="border-0 shadow-lg hover:shadow-xl transition-shadow duration-200">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{m.title}</CardTitle>
@@ -27,14 +41,20 @@ export default function Dashboard() {
           </Card>
         ))}
       </div>
+
       <Card className="border-0 shadow-lg">
         <CardHeader>
           <CardTitle>Calendário de Agendamentos</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">Calendário mensal será implementado na próxima fase.</p>
+          <CalendarioMensal
+            onDayClick={handleDayClick}
+            onAgendamentoClick={(ag) => console.log("edit", ag)}
+          />
         </CardContent>
       </Card>
+
+      <NovoAgendamentoModal open={modalOpen} onOpenChange={setModalOpen} selectedDate={selectedDate} />
     </div>
   );
 }
