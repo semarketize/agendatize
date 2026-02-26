@@ -1,95 +1,146 @@
 
 
-# Painel Administrativo MASTER
+# Melhorias Completas do Painel Super Admin
 
-## Visão Geral
-Criar um painel admin separado acessível apenas por usuários com role `admin`. Inclui dashboard com métricas globais, gestão de usuários/lojas, visualização de todos os agendamentos, e ferramentas administrativas.
+## Resumo
+Implementar todas as funcionalidades selecionadas para tornar o painel administrativo robusto e completo: logs de atividade, gestão global de cupons, notificações/comunicados, configurações da plataforma, gestão completa de usuários, filtros avançados com exportação CSV, detalhes expandidos, gráficos temporais e paginação/busca em todas as tabelas.
 
-## Alterações
+---
 
-### 1. Migration SQL
-- Criar uma view `admin_overview` (ou queries diretas) que retorna métricas globais
-- Adicionar RLS policies que permitam admins lerem dados de todas as tabelas (já existem na maioria via `has_role`)
-- Garantir que `profiles` tenha policy SELECT para admins (já existe)
+## 1. Logs de Atividade (Auditoria)
 
-### 2. Novas Páginas Admin
+**Nova tabela `admin_logs`:**
+- `id`, `admin_id` (uuid), `action` (text), `target_type` (text - user/loja/agendamento), `target_id` (uuid), `details` (jsonb), `created_at`
+- RLS: apenas admins podem ler
 
-**`src/pages/admin/AdminDashboard.tsx`** — Dashboard global:
-- Total de usuários, lojas ativas, agendamentos (hoje/semana/mês), faturamento global
-- Gráficos de crescimento de usuários e agendamentos ao longo do tempo
-- Top 5 prestadores por faturamento
+**Nova página `src/pages/admin/AdminLogs.tsx`:**
+- Tabela com todas as ações realizadas por admins
+- Filtros por admin, tipo de ação, data
+- Registrar automaticamente ações do edge function `admin-manage-user` e futuras ações admin
 
-**`src/pages/admin/AdminUsuarios.tsx`** — Gestão de usuários:
-- Tabela com todos os usuários (profiles) com busca e filtros
-- Ver detalhes: nome, email, telefone, negócio, data de criação
-- Ações: ativar/desativar, promover a admin, ver loja do usuário
+**Atualizar `supabase/functions/admin-manage-user/index.ts`:**
+- Inserir registro em `admin_logs` após cada ação (promote, remove, disable, enable)
 
-**`src/pages/admin/AdminLojas.tsx`** — Gestão de lojas:
-- Tabela com todas as lojas públicas
-- Status (ativa/inativa), prestador, quantidade de serviços/profissionais
-- Link para visualizar a loja pública
+---
 
-**`src/pages/admin/AdminAgendamentos.tsx`** — Todos os agendamentos:
-- Tabela com todos os agendamentos da plataforma
-- Filtros por prestador, status, data
-- Métricas de cancelamento e no-show
+## 2. Gestão Global de Cupons
 
-**`src/pages/admin/AdminRelatorios.tsx`** — Relatórios globais:
-- Faturamento global por mês
-- Distribuição de status dos agendamentos
-- Serviços mais populares (cross-platform)
+**Nova página `src/pages/admin/AdminCupons.tsx`:**
+- Tabela com todos os cupons de todos os prestadores
+- Exibir: código, prestador, tipo desconto, valor, usos, validade, status
+- Busca por código ou prestador
+- Ações: ativar/desativar cupom (via edge function ou RLS admin já existente)
 
-### 3. Layout Admin
+**Novo hook `src/hooks/admin/useAdminCupons.ts`:**
+- Query em `cupons` com join em `profiles` para nome do prestador
+- Busca e paginação
 
-**`src/components/admin/AdminLayout.tsx`**:
-- Layout separado com sidebar própria (ícones: Dashboard, Usuários, Lojas, Agendamentos, Relatórios)
-- Verificação de role `admin` via `has_role` — redireciona para `/dashboard` se não for admin
-- Header com indicação "Painel Administrativo"
+---
 
-### 4. Hook de Admin
+## 3. Notificações e Comunicados
 
-**`src/hooks/useAdminCheck.ts`**:
-- Query na tabela `user_roles` para verificar se o usuário logado tem role `admin`
-- Retorna `{ isAdmin, loading }`
-- Usado no layout e na sidebar principal para mostrar link "Admin"
+**Nova tabela `platform_notifications`:**
+- `id`, `admin_id`, `title` (text), `message` (text), `target` (enum: all/prestadores), `created_at`, `read_by` (uuid[])
+- RLS: admins podem inserir/ler, usuários autenticados podem ler
 
-### 5. Hooks de Dados Admin
+**Nova página `src/pages/admin/AdminNotificacoes.tsx`:**
+- Formulário para criar comunicado (título, mensagem, público-alvo)
+- Lista de comunicados enviados com data e alcance
 
-**`src/hooks/admin/useAdminMetrics.ts`** — Métricas globais (count de profiles, agendamentos, faturamento total)
+**Componente de leitura no painel do usuário:**
+- Banner ou badge no sidebar mostrando notificações não lidas
+- Modal/popover para ler comunicados
 
-**`src/hooks/admin/useAdminUsuarios.ts`** — Lista todos os profiles com paginação
+---
 
-**`src/hooks/admin/useAdminAgendamentos.ts`** — Lista todos agendamentos com filtros
+## 4. Configurações da Plataforma
 
-### 6. Rotas (App.tsx)
-- Adicionar rotas `/admin/*` dentro de `AdminLayout`
-- `/admin` → AdminDashboard
-- `/admin/usuarios` → AdminUsuarios
-- `/admin/lojas` → AdminLojas
-- `/admin/agendamentos` → AdminAgendamentos
-- `/admin/relatorios` → AdminRelatorios
+**Nova tabela `platform_settings`:**
+- `key` (text PK), `value` (jsonb), `updated_at`, `updated_by` (uuid)
+- RLS: admins podem ler/atualizar, demais apenas ler
 
-### 7. Sidebar Principal (AppSidebar.tsx)
-- Adicionar link "Admin" (ícone Shield) visível apenas quando `isAdmin === true`
-- Posicionar antes do item "Configurações"
+**Nova página `src/pages/admin/AdminConfiguracoes.tsx`:**
+- Formulário para configurações como: taxa da plataforma (%), limites de agendamentos, termos de uso (texto), manutenção ativa (boolean)
+- Persistido em `platform_settings` como key-value
 
-### 8. Atribuir Role Admin
-- Necessário inserir manualmente o role `admin` na tabela `user_roles` para o super administrador (via ferramenta de insert)
+---
 
-### Arquivos novos:
-- `src/hooks/useAdminCheck.ts`
-- `src/hooks/admin/useAdminMetrics.ts`
-- `src/hooks/admin/useAdminUsuarios.ts`
-- `src/hooks/admin/useAdminAgendamentos.ts`
-- `src/components/admin/AdminLayout.tsx`
-- `src/components/admin/AdminSidebar.tsx`
-- `src/pages/admin/AdminDashboard.tsx`
-- `src/pages/admin/AdminUsuarios.tsx`
-- `src/pages/admin/AdminLojas.tsx`
-- `src/pages/admin/AdminAgendamentos.tsx`
-- `src/pages/admin/AdminRelatorios.tsx`
+## 5. Gestão Completa de Usuários (Melhorias)
 
-### Arquivos editados:
+**Detalhes expandidos (`AdminUsuarioDetalhes` modal ou sheet):**
+- Ao clicar em um usuário, abrir modal com:
+  - Perfil completo (nome, email, telefone, negócio, logo, redes sociais)
+  - Contagem de serviços, profissionais, agendamentos
+  - Faturamento individual
+  - Link para a loja pública
+  - Histórico de ações admin sobre este usuário (via `admin_logs`)
+
+---
+
+## 6. Filtros Avançados e Exportação CSV
+
+**Todas as tabelas admin (Usuários, Lojas, Agendamentos, Cupons, Logs):**
+- Componente reutilizável de filtros (data range, status, busca texto)
+- Botão "Exportar CSV" que gera e baixa um arquivo com os dados filtrados
+- Utilitário `src/utils/exportCsv.ts` para converter array de objetos em CSV
+
+---
+
+## 7. Gráficos de Crescimento Temporal
+
+**Melhorar `AdminDashboard.tsx`:**
+- Gráfico de linha: novos usuários por mês (últimos 12 meses, baseado em `profiles.created_at`)
+- Gráfico de linha: agendamentos por mês (últimos 12 meses)
+- Gráfico de área: faturamento acumulado ao longo do tempo
+
+**Melhorar `useAdminMetrics.ts`:**
+- Buscar dados agrupados por mês para alimentar os gráficos temporais
+
+---
+
+## 8. Paginação e Busca em Todas as Tabelas
+
+**Componente reutilizável `src/components/admin/AdminPagination.tsx`:**
+- Controles de página anterior/próxima com contagem total
+- Usado em Lojas, Agendamentos, Cupons, Logs
+
+**Hooks atualizados:**
+- `useAdminAgendamentos`: adicionar paginação (offset/limit) + busca por cliente/prestador
+- Lojas: adicionar busca por nome do prestador
+
+---
+
+## 9. Sidebar Admin Atualizada
+
+**Atualizar `AdminSidebar.tsx` com novos itens:**
+- Cupons (icon: Ticket)
+- Notificações (icon: Bell)
+- Logs (icon: FileText)
+- Configurações (icon: Settings)
+
+---
+
+## Arquivos Novos
+- `supabase/migrations/` — tabelas `admin_logs`, `platform_notifications`, `platform_settings`
+- `src/pages/admin/AdminLogs.tsx`
+- `src/pages/admin/AdminCupons.tsx`
+- `src/pages/admin/AdminNotificacoes.tsx`
+- `src/pages/admin/AdminConfiguracoes.tsx`
+- `src/hooks/admin/useAdminCupons.ts`
+- `src/hooks/admin/useAdminLogs.ts`
+- `src/utils/exportCsv.ts`
+- `src/components/admin/AdminPagination.tsx`
+- `src/components/admin/AdminUsuarioDetalhes.tsx`
+
+## Arquivos Editados
 - `src/App.tsx` — novas rotas admin
-- `src/components/AppSidebar.tsx` — link admin condicional
+- `src/components/admin/AdminSidebar.tsx` — novos itens de menu
+- `src/pages/admin/AdminDashboard.tsx` — gráficos temporais
+- `src/pages/admin/AdminUsuarios.tsx` — modal de detalhes, exportação CSV
+- `src/pages/admin/AdminLojas.tsx` — busca, paginação, exportação
+- `src/pages/admin/AdminAgendamentos.tsx` — busca, paginação, exportação
+- `src/hooks/admin/useAdminMetrics.ts` — dados temporais
+- `src/hooks/admin/useAdminAgendamentos.ts` — paginação e busca
+- `supabase/functions/admin-manage-user/index.ts` — registrar logs
+- `supabase/config.toml` — configuração da nova function se necessário
 
