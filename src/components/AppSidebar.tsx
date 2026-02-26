@@ -1,0 +1,144 @@
+import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut } from "lucide-react";
+import { NavLink } from "@/components/NavLink";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import logoAgendatize from "@/assets/logo_agendatize.png";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarSeparator,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+
+const menuItems = [
+  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
+  { title: "Serviços", url: "/servicos", icon: Briefcase },
+  { title: "Profissionais", url: "/profissionais", icon: Users },
+  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+  { title: "Configurações", url: "/configuracoes", icon: Settings },
+];
+
+export function AppSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === "collapsed";
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const handleCopyLink = () => {
+    const link = `${window.location.origin}/agendar?prestador=${user?.id}`;
+    navigator.clipboard.writeText(link);
+    setLinkCopied(true);
+    toast.success("Link copiado!");
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="p-4">
+        <div className="flex items-center gap-2">
+          <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
+          {!collapsed && <span className="font-bold text-lg text-foreground">Agendatize</span>}
+        </div>
+      </SidebarHeader>
+
+      <SidebarSeparator />
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.pathname === item.url}
+                    tooltip={item.title}
+                  >
+                    <NavLink
+                      to={item.url}
+                      end
+                      className="transition-all duration-200"
+                      activeClassName="bg-primary text-primary-foreground shadow-sm"
+                    >
+                      <item.icon className="h-5 w-5" />
+                      {!collapsed && <span className="font-medium">{item.title}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarSeparator />
+
+      <SidebarFooter className="p-3 space-y-3">
+        {!collapsed && (
+          <>
+            {/* User card */}
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-sm font-medium text-foreground truncate">{user?.user_metadata?.full_name || "Usuário"}</p>
+              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            </div>
+
+            {/* Quick actions */}
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Ações Rápidas</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
+                onClick={() => window.open(`/agendar?prestador=${user?.id}`, "_blank")}
+              >
+                <Store className="h-4 w-4" />
+                Visualizar Loja
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-primary hover:bg-primary/10"
+                onClick={handleCopyLink}
+              >
+                {linkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                {linkCopied ? "Link Copiado!" : "Copiar Link"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-destructive hover:bg-destructive/10"
+                onClick={handleSignOut}
+              >
+                <LogOut className="h-4 w-4" />
+                Sair
+              </Button>
+            </div>
+          </>
+        )}
+        {collapsed && (
+          <Button variant="ghost" size="icon" className="text-destructive" onClick={handleSignOut}>
+            <LogOut className="h-4 w-4" />
+          </Button>
+        )}
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
