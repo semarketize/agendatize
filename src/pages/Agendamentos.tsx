@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Search, Phone, CheckCircle, XCircle, Clock, MessageCircle } from "lucide-react";
+import { Search, Phone, CheckCircle, XCircle, Clock, MessageCircle, Plus } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAgendamentosFiltrados, useUpdateAgendamentoStatus, type AgendamentoWithServico } from "@/hooks/useAgendamentos";
 import { formatDateTime, formatCurrency } from "@/utils/dateUtils";
 import { toast } from "sonner";
+import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
 
 const statusConfig: Record<string, { label: string; className: string }> = {
   agendado: { label: "Agendado", className: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200" },
@@ -24,6 +25,7 @@ export default function Agendamentos() {
   const [dateEnd, setDateEnd] = useState(format(endOfMonth(now), "yyyy-MM-dd"));
   const [status, setStatus] = useState("todos");
   const [busca, setBusca] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
 
   const startISO = new Date(dateStart + "T00:00:00").toISOString();
   const endISO = new Date(dateEnd + "T23:59:59").toISOString();
@@ -48,7 +50,14 @@ export default function Agendamentos() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
+        <Button onClick={() => setModalOpen(true)}>
+          <Plus className="mr-2 h-4 w-4" /> Novo Agendamento
+        </Button>
+      </div>
+
+      <NovoAgendamentoModal open={modalOpen} onOpenChange={setModalOpen} />
 
       {/* Filters */}
       <Card className="border-0 shadow-lg">
