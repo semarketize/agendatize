@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { AppLayout } from "@/components/AppLayout";
+import { AdminLayout } from "@/components/admin/AdminLayout";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Agendamentos from "./pages/Agendamentos";
@@ -16,6 +17,11 @@ import AgendamentoPublico from "./pages/AgendamentoPublico";
 import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsuarios from "./pages/admin/AdminUsuarios";
+import AdminLojas from "./pages/admin/AdminLojas";
+import AdminAgendamentos from "./pages/admin/AdminAgendamentos";
+import AdminRelatorios from "./pages/admin/AdminRelatorios";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +45,13 @@ const App = () => (
               <Route path="/profissionais" element={<Profissionais />} />
               <Route path="/relatorios" element={<Relatorios />} />
               <Route path="/configuracoes" element={<Configuracoes />} />
+            </Route>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+              <Route path="/admin/lojas" element={<AdminLojas />} />
+              <Route path="/admin/agendamentos" element={<AdminAgendamentos />} />
+              <Route path="/admin/relatorios" element={<AdminRelatorios />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

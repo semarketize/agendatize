@@ -1,0 +1,107 @@
+import { useAdminAgendamentos } from "@/hooks/admin/useAdminAgendamentos";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Search } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+const statusColors: Record<string, string> = {
+  agendado: "bg-blue-100 text-blue-800",
+  confirmado: "bg-green-100 text-green-800",
+  realizado: "bg-emerald-100 text-emerald-800",
+  cancelado: "bg-red-100 text-red-800",
+};
+
+export default function AdminAgendamentos() {
+  const { data: agendamentos, isLoading, statusFilter, setStatusFilter, search, setSearch } =
+    useAdminAgendamentos();
+
+  const cancelados = agendamentos?.filter((a) => a.status === "cancelado").length ?? 0;
+  const total = agendamentos?.length ?? 0;
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">Todos os Agendamentos</h1>
+
+      <div className="flex flex-wrap gap-3">
+        <div className="relative max-w-xs flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar cliente..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos</SelectItem>
+            <SelectItem value="agendado">Agendado</SelectItem>
+            <SelectItem value="confirmado">Confirmado</SelectItem>
+            <SelectItem value="realizado">Realizado</SelectItem>
+            <SelectItem value="cancelado">Cancelado</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {total > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {total} agendamentos · {cancelados} cancelados ({total > 0 ? ((cancelados / total) * 100).toFixed(1) : 0}%)
+        </p>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="rounded-lg border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Cliente</TableHead>
+                <TableHead>Telefone</TableHead>
+                <TableHead>Data/Hora</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Valor</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {agendamentos?.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                    Nenhum agendamento encontrado
+                  </TableCell>
+                </TableRow>
+              )}
+              {agendamentos?.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell className="font-medium">{a.cliente_nome}</TableCell>
+                  <TableCell>{a.cliente_telefone}</TableCell>
+                  <TableCell className="text-sm">
+                    {format(new Date(a.data_hora), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={statusColors[a.status || "agendado"]}>
+                      {a.status || "agendado"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {a.valor_final != null
+                      ? `R$ ${Number(a.valor_final).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+                      : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}
