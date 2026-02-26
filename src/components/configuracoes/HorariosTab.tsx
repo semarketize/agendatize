@@ -42,7 +42,7 @@ export default function HorariosTab() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
     supabase
       .from("configuracao_horario")
       .select("*")
