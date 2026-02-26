@@ -1,146 +1,53 @@
 
 
-# Melhorias Completas do Painel Super Admin
+# Bloquear/Desbloquear Usuários
 
 ## Resumo
-Implementar todas as funcionalidades selecionadas para tornar o painel administrativo robusto e completo: logs de atividade, gestão global de cupons, notificações/comunicados, configurações da plataforma, gestão completa de usuários, filtros avançados com exportação CSV, detalhes expandidos, gráficos temporais e paginação/busca em todas as tabelas.
+Adicionar campo `bloqueado` na tabela `profiles`, com ações no painel admin para bloquear/desbloquear. Usuários bloqueados verão uma tela de conta suspensa ao fazer login e sua loja pública ficará indisponível.
 
 ---
 
-## 1. Logs de Atividade (Auditoria)
+## 1. Migração: campo `bloqueado` em `profiles`
 
-**Nova tabela `admin_logs`:**
-- `id`, `admin_id` (uuid), `action` (text), `target_type` (text - user/loja/agendamento), `target_id` (uuid), `details` (jsonb), `created_at`
-- RLS: apenas admins podem ler
+```sql
+ALTER TABLE public.profiles ADD COLUMN bloqueado boolean NOT NULL DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN bloqueado_em timestamp with time zone;
+ALTER TABLE public.profiles ADD COLUMN motivo_bloqueio text;
+```
 
-**Nova página `src/pages/admin/AdminLogs.tsx`:**
-- Tabela com todas as ações realizadas por admins
-- Filtros por admin, tipo de ação, data
-- Registrar automaticamente ações do edge function `admin-manage-user` e futuras ações admin
+## 2. Edge Function `admin-manage-user`
 
-**Atualizar `supabase/functions/admin-manage-user/index.ts`:**
-- Inserir registro em `admin_logs` após cada ação (promote, remove, disable, enable)
+Adicionar ações `block_user` e `unblock_user`:
+- `block_user`: recebe `motivo` opcional, faz `UPDATE profiles SET bloqueado = true, bloqueado_em = now(), motivo_bloqueio = motivo WHERE id = target_user_id` + registra em `admin_logs`
+- `unblock_user`: faz `UPDATE profiles SET bloqueado = false, bloqueado_em = null, motivo_bloqueio = null` + registra em `admin_logs`
 
----
+## 3. `AppLayout.tsx` — Tela de conta bloqueada
 
-## 2. Gestão Global de Cupons
+Após buscar o perfil (já faz query em `profiles`), verificar `bloqueado`. Se `true`, renderizar tela de "Conta Suspensa" com mensagem e botão de sair, em vez do layout normal. Não redireciona para onboarding nem mostra sidebar.
 
-**Nova página `src/pages/admin/AdminCupons.tsx`:**
-- Tabela com todos os cupons de todos os prestadores
-- Exibir: código, prestador, tipo desconto, valor, usos, validade, status
-- Busca por código ou prestador
-- Ações: ativar/desativar cupom (via edge function ou RLS admin já existente)
+## 4. `AgendamentoPublico.tsx` — Loja indisponível
 
-**Novo hook `src/hooks/admin/useAdminCupons.ts`:**
-- Query em `cupons` com join em `profiles` para nome do prestador
-- Busca e paginação
+Ao buscar `loja_publica`, também buscar `profiles.bloqueado` do prestador. Se bloqueado, mostrar mensagem "Esta loja está temporariamente indisponível" em vez do fluxo de agendamento.
 
----
+## 5. `AdminUsuarios.tsx` — UI de bloqueio
 
-## 3. Notificações e Comunicados
+- Adicionar coluna "Status" na tabela (Ativo/Bloqueado com badge colorido)
+- Substituir botões de disable/enable (que usam ban do auth) por botões de Bloquear/Desbloquear com AlertDialog e campo opcional de motivo
+- Buscar `bloqueado` do perfil para mostrar estado atual
 
-**Nova tabela `platform_notifications`:**
-- `id`, `admin_id`, `title` (text), `message` (text), `target` (enum: all/prestadores), `created_at`, `read_by` (uuid[])
-- RLS: admins podem inserir/ler, usuários autenticados podem ler
+## 6. `AdminUsuarioDetalhes.tsx` — Status no modal
 
-**Nova página `src/pages/admin/AdminNotificacoes.tsx`:**
-- Formulário para criar comunicado (título, mensagem, público-alvo)
-- Lista de comunicados enviados com data e alcance
-
-**Componente de leitura no painel do usuário:**
-- Banner ou badge no sidebar mostrando notificações não lidas
-- Modal/popover para ler comunicados
+Mostrar badge de "Bloqueado" com data e motivo quando aplicável.
 
 ---
 
-## 4. Configurações da Plataforma
-
-**Nova tabela `platform_settings`:**
-- `key` (text PK), `value` (jsonb), `updated_at`, `updated_by` (uuid)
-- RLS: admins podem ler/atualizar, demais apenas ler
-
-**Nova página `src/pages/admin/AdminConfiguracoes.tsx`:**
-- Formulário para configurações como: taxa da plataforma (%), limites de agendamentos, termos de uso (texto), manutenção ativa (boolean)
-- Persistido em `platform_settings` como key-value
-
----
-
-## 5. Gestão Completa de Usuários (Melhorias)
-
-**Detalhes expandidos (`AdminUsuarioDetalhes` modal ou sheet):**
-- Ao clicar em um usuário, abrir modal com:
-  - Perfil completo (nome, email, telefone, negócio, logo, redes sociais)
-  - Contagem de serviços, profissionais, agendamentos
-  - Faturamento individual
-  - Link para a loja pública
-  - Histórico de ações admin sobre este usuário (via `admin_logs`)
-
----
-
-## 6. Filtros Avançados e Exportação CSV
-
-**Todas as tabelas admin (Usuários, Lojas, Agendamentos, Cupons, Logs):**
-- Componente reutilizável de filtros (data range, status, busca texto)
-- Botão "Exportar CSV" que gera e baixa um arquivo com os dados filtrados
-- Utilitário `src/utils/exportCsv.ts` para converter array de objetos em CSV
-
----
-
-## 7. Gráficos de Crescimento Temporal
-
-**Melhorar `AdminDashboard.tsx`:**
-- Gráfico de linha: novos usuários por mês (últimos 12 meses, baseado em `profiles.created_at`)
-- Gráfico de linha: agendamentos por mês (últimos 12 meses)
-- Gráfico de área: faturamento acumulado ao longo do tempo
-
-**Melhorar `useAdminMetrics.ts`:**
-- Buscar dados agrupados por mês para alimentar os gráficos temporais
-
----
-
-## 8. Paginação e Busca em Todas as Tabelas
-
-**Componente reutilizável `src/components/admin/AdminPagination.tsx`:**
-- Controles de página anterior/próxima com contagem total
-- Usado em Lojas, Agendamentos, Cupons, Logs
-
-**Hooks atualizados:**
-- `useAdminAgendamentos`: adicionar paginação (offset/limit) + busca por cliente/prestador
-- Lojas: adicionar busca por nome do prestador
-
----
-
-## 9. Sidebar Admin Atualizada
-
-**Atualizar `AdminSidebar.tsx` com novos itens:**
-- Cupons (icon: Ticket)
-- Notificações (icon: Bell)
-- Logs (icon: FileText)
-- Configurações (icon: Settings)
-
----
-
-## Arquivos Novos
-- `supabase/migrations/` — tabelas `admin_logs`, `platform_notifications`, `platform_settings`
-- `src/pages/admin/AdminLogs.tsx`
-- `src/pages/admin/AdminCupons.tsx`
-- `src/pages/admin/AdminNotificacoes.tsx`
-- `src/pages/admin/AdminConfiguracoes.tsx`
-- `src/hooks/admin/useAdminCupons.ts`
-- `src/hooks/admin/useAdminLogs.ts`
-- `src/utils/exportCsv.ts`
-- `src/components/admin/AdminPagination.tsx`
+## Arquivos editados
+- `supabase/functions/admin-manage-user/index.ts`
+- `src/components/AppLayout.tsx`
+- `src/pages/AgendamentoPublico.tsx`
+- `src/pages/admin/AdminUsuarios.tsx`
 - `src/components/admin/AdminUsuarioDetalhes.tsx`
 
-## Arquivos Editados
-- `src/App.tsx` — novas rotas admin
-- `src/components/admin/AdminSidebar.tsx` — novos itens de menu
-- `src/pages/admin/AdminDashboard.tsx` — gráficos temporais
-- `src/pages/admin/AdminUsuarios.tsx` — modal de detalhes, exportação CSV
-- `src/pages/admin/AdminLojas.tsx` — busca, paginação, exportação
-- `src/pages/admin/AdminAgendamentos.tsx` — busca, paginação, exportação
-- `src/hooks/admin/useAdminMetrics.ts` — dados temporais
-- `src/hooks/admin/useAdminAgendamentos.ts` — paginação e busca
-- `supabase/functions/admin-manage-user/index.ts` — registrar logs
-- `supabase/config.toml` — configuração da nova function se necessário
+## Arquivos novos
+- `supabase/migrations/` — adicionar campo `bloqueado`
 
