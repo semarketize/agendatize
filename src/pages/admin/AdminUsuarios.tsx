@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Search, ShieldCheck, ShieldOff, UserCheck, UserX, Download, Eye } from "lucide-react";
+import { Loader2, Search, ShieldCheck, ShieldOff, Lock, Unlock, Download, Eye } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { exportToCsv } from "@/utils/exportCsv";
 import { AdminUsuarioDetalhes } from "@/components/admin/AdminUsuarioDetalhes";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -23,6 +25,7 @@ export default function AdminUsuarios() {
   const { user: currentUser } = useAuth();
   const queryClient = useQueryClient();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [motivoBloqueio, setMotivoBloqueio] = useState("");
 
   const { data: adminIds = [] } = useQuery({
     queryKey: ["admin-role-ids"],
@@ -33,9 +36,9 @@ export default function AdminUsuarios() {
   });
 
   const manageMutation = useMutation({
-    mutationFn: async ({ action, target_user_id }: { action: string; target_user_id: string }) => {
+    mutationFn: async ({ action, target_user_id, motivo }: { action: string; target_user_id: string; motivo?: string }) => {
       const { data, error } = await supabase.functions.invoke("admin-manage-user", {
-        body: { action, target_user_id },
+        body: { action, target_user_id, motivo },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -45,12 +48,13 @@ export default function AdminUsuarios() {
       const msgs: Record<string, string> = {
         promote_admin: "Usuário promovido a admin!",
         remove_admin: "Admin removido com sucesso!",
-        disable_user: "Usuário desativado!",
-        enable_user: "Usuário reativado!",
+        block_user: "Usuário bloqueado!",
+        unblock_user: "Usuário desbloqueado!",
       };
       toast.success(msgs[variables.action] || "Ação concluída!");
       queryClient.invalidateQueries({ queryKey: ["admin-usuarios"] });
       queryClient.invalidateQueries({ queryKey: ["admin-role-ids"] });
+      setMotivoBloqueio("");
     },
     onError: (error: Error) => toast.error(error.message || "Erro ao executar ação"),
   });
@@ -63,6 +67,7 @@ export default function AdminUsuarios() {
       Nome: u.full_name || "",
       Email: u.email || "",
       Negócio: u.nome_negocio || "",
+      Status: u.bloqueado ? "Bloqueado" : "Ativo",
       Admin: adminIds.includes(u.id) ? "Sim" : "Não",
       Criado: format(new Date(u.created_at), "dd/MM/yyyy"),
     })));
@@ -92,6 +97,7 @@ export default function AdminUsuarios() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Negócio</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Criado em</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
@@ -99,16 +105,23 @@ export default function AdminUsuarios() {
             </TableHeader>
             <TableBody>
               {usuarios?.length === 0 && (
-                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Nenhum usuário encontrado</TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nenhum usuário encontrado</TableCell></TableRow>
               )}
               {usuarios?.map((u) => {
                 const isAdmin = adminIds.includes(u.id);
                 const isSelf = isCurrentUser(u.id);
+                const isBloqueado = !!(u as any).bloqueado;
                 return (
                   <TableRow key={u.id} className="cursor-pointer" onClick={() => setSelectedUserId(u.id)}>
                     <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
                     <TableCell>{u.email || "—"}</TableCell>
                     <TableCell>{u.nome_negocio ? <Badge variant="secondary">{u.nome_negocio}</Badge> : <span className="text-muted-foreground text-xs">Não configurado</span>}</TableCell>
+                    <TableCell>
+                      {isBloqueado
+                        ? <Badge variant="destructive">Bloqueado</Badge>
+                        : <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Ativo</Badge>
+                      }
+                    </TableCell>
                     <TableCell>{isAdmin ? <Badge className="bg-primary/10 text-primary border-primary/20">Admin</Badge> : <Badge variant="outline">Usuário</Badge>}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{format(new Date(u.created_at), "dd/MM/yyyy", { locale: ptBR })}</TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
@@ -118,6 +131,7 @@ export default function AdminUsuarios() {
                         </Button>
                         {!isSelf && (
                           <>
+                            {/* Admin promote/remove */}
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button variant="ghost" size="icon" title={isAdmin ? "Remover admin" : "Promover a admin"} disabled={manageMutation.isPending}>
@@ -135,26 +149,41 @@ export default function AdminUsuarios() {
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" title="Desativar usuário" disabled={manageMutation.isPending}>
-                                  <UserX className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Desativar usuário?</AlertDialogTitle>
-                                  <AlertDialogDescription>"{u.full_name || u.email}" não poderá mais fazer login.</AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => manageMutation.mutate({ action: "disable_user", target_user_id: u.id })}>Desativar</AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                            <Button variant="ghost" size="icon" title="Reativar usuário" disabled={manageMutation.isPending} onClick={() => manageMutation.mutate({ action: "enable_user", target_user_id: u.id })}>
-                              <UserCheck className="h-4 w-4 text-green-500" />
-                            </Button>
+
+                            {/* Block/Unblock */}
+                            {isBloqueado ? (
+                              <Button variant="ghost" size="icon" title="Desbloquear usuário" disabled={manageMutation.isPending}
+                                onClick={() => manageMutation.mutate({ action: "unblock_user", target_user_id: u.id })}>
+                                <Unlock className="h-4 w-4 text-green-500" />
+                              </Button>
+                            ) : (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" title="Bloquear usuário" disabled={manageMutation.isPending}>
+                                    <Lock className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Bloquear usuário?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      "{u.full_name || u.email}" não terá acesso ao sistema e sua loja ficará indisponível.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <div className="px-6 pb-2">
+                                    <Label htmlFor="motivo">Motivo (opcional)</Label>
+                                    <Textarea id="motivo" placeholder="Ex: Pagamento atrasado..." value={motivoBloqueio} onChange={(e) => setMotivoBloqueio(e.target.value)} className="mt-1" />
+                                  </div>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel onClick={() => setMotivoBloqueio("")}>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                      onClick={() => manageMutation.mutate({ action: "block_user", target_user_id: u.id, motivo: motivoBloqueio || undefined })}>
+                                      Bloquear
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
                           </>
                         )}
                         {isSelf && <span className="text-xs text-muted-foreground px-2">Você</span>}

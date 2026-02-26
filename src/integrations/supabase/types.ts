@@ -347,6 +347,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          bloqueado: boolean
+          bloqueado_em: string | null
           cor_primaria: string | null
           created_at: string
           descricao_negocio: string | null
@@ -357,12 +359,15 @@ export type Database = {
           id: string
           instagram: string | null
           logo_url: string | null
+          motivo_bloqueio: string | null
           nome_negocio: string | null
           telefone: string | null
           updated_at: string
           whatsapp: string | null
         }
         Insert: {
+          bloqueado?: boolean
+          bloqueado_em?: string | null
           cor_primaria?: string | null
           created_at?: string
           descricao_negocio?: string | null
@@ -373,12 +378,15 @@ export type Database = {
           id: string
           instagram?: string | null
           logo_url?: string | null
+          motivo_bloqueio?: string | null
           nome_negocio?: string | null
           telefone?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
         Update: {
+          bloqueado?: boolean
+          bloqueado_em?: string | null
           cor_primaria?: string | null
           created_at?: string
           descricao_negocio?: string | null
@@ -389,6 +397,7 @@ export type Database = {
           id?: string
           instagram?: string | null
           logo_url?: string | null
+          motivo_bloqueio?: string | null
           nome_negocio?: string | null
           telefone?: string | null
           updated_at?: string

@@ -65,9 +65,23 @@ export default function AgendamentoPublico() {
   // Fetch fresh agendamentos from DB (not cached loja_publica snapshot)
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
 
+  const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
+
   useEffect(() => {
     if (!prestadorId) return;
     (async () => {
+      // Check if provider is blocked
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("bloqueado")
+        .eq("id", prestadorId)
+        .maybeSingle();
+      if (profile?.bloqueado) {
+        setPrestadorBloqueado(true);
+        setLoading(false);
+        return;
+      }
+
       const { data, error } = await supabase
         .from("loja_publica")
         .select("*")
@@ -299,6 +313,14 @@ export default function AgendamentoPublico() {
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <Loader2 className="h-10 w-10 animate-spin text-primary" />
+    </div>
+  );
+
+  if (prestadorBloqueado) return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
+      <CalendarIcon className="h-16 w-16 text-muted-foreground" />
+      <h1 className="text-2xl font-bold text-foreground">Loja temporariamente indisponível</h1>
+      <p className="text-muted-foreground">Esta loja está temporariamente fora do ar. Tente novamente mais tarde.</p>
     </div>
   );
 
