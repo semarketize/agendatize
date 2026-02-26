@@ -15,19 +15,19 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-  useSidebar,
-} from "@/components/ui/sidebar";
+  useSidebar } from
+"@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 const menuItems = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
-  { title: "Serviços", url: "/servicos", icon: Briefcase },
-  { title: "Profissionais", url: "/profissionais", icon: Users },
-  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
-  { title: "Configurações", url: "/configuracoes", icon: Settings },
-];
+{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+{ title: "Agendamentos", url: "/agendamentos", icon: Calendar },
+{ title: "Serviços", url: "/servicos", icon: Briefcase },
+{ title: "Profissionais", url: "/profissionais", icon: Users },
+{ title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+{ title: "Configurações", url: "/configuracoes", icon: Settings }];
+
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -55,7 +55,7 @@ export function AppSidebar() {
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
           <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
-          {!collapsed && <span className="font-bold text-lg text-foreground">Agendatize</span>}
+          {!collapsed}
         </div>
       </SidebarHeader>
 
@@ -65,25 +65,25 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
+              {menuItems.map((item) =>
+              <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton
-                    asChild
-                    isActive={location.pathname === item.url}
-                    tooltip={item.title}
-                  >
+                  asChild
+                  isActive={location.pathname === item.url}
+                  tooltip={item.title}>
+
                     <NavLink
-                      to={item.url}
-                      end
-                      className="transition-all duration-200"
-                      activeClassName="bg-primary text-primary-foreground shadow-sm"
-                    >
+                    to={item.url}
+                    end
+                    className="transition-all duration-200"
+                    activeClassName="bg-primary text-primary-foreground shadow-sm">
+
                       <item.icon className="h-5 w-5" />
                       {!collapsed && <span className="font-medium">{item.title}</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              ))}
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -92,8 +92,8 @@ export function AppSidebar() {
       <SidebarSeparator />
 
       <SidebarFooter className="p-3 space-y-3">
-        {!collapsed && (
-          <>
+        {!collapsed &&
+        <>
             {/* User card */}
             <div className="rounded-lg bg-muted p-3">
               <p className="text-sm font-medium text-foreground truncate">{user?.user_metadata?.full_name || "Usuário"}</p>
@@ -104,41 +104,41 @@ export function AppSidebar() {
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Ações Rápidas</p>
               <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
-                onClick={() => window.open(`/agendar?prestador=${user?.id}`, "_blank")}
-              >
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
+              onClick={() => window.open(`/agendar?prestador=${user?.id}`, "_blank")}>
+
                 <Store className="h-4 w-4" />
                 Visualizar Loja
               </Button>
               <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-primary hover:bg-primary/10"
-                onClick={handleCopyLink}
-              >
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2 text-primary hover:bg-primary/10"
+              onClick={handleCopyLink}>
+
                 {linkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 {linkCopied ? "Link Copiado!" : "Copiar Link"}
               </Button>
               <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-destructive hover:bg-destructive/10"
-                onClick={handleSignOut}
-              >
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start gap-2 text-destructive hover:bg-destructive/10"
+              onClick={handleSignOut}>
+
                 <LogOut className="h-4 w-4" />
                 Sair
               </Button>
             </div>
           </>
-        )}
-        {collapsed && (
-          <Button variant="ghost" size="icon" className="text-destructive" onClick={handleSignOut}>
+        }
+        {collapsed &&
+        <Button variant="ghost" size="icon" className="text-destructive" onClick={handleSignOut}>
             <LogOut className="h-4 w-4" />
           </Button>
-        )}
+        }
       </SidebarFooter>
-    </Sidebar>
-  );
+    </Sidebar>);
+
 }
