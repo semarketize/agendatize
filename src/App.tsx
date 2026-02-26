@@ -22,6 +22,10 @@ import AdminUsuarios from "./pages/admin/AdminUsuarios";
 import AdminLojas from "./pages/admin/AdminLojas";
 import AdminAgendamentos from "./pages/admin/AdminAgendamentos";
 import AdminRelatorios from "./pages/admin/AdminRelatorios";
+import AdminCupons from "./pages/admin/AdminCupons";
+import AdminNotificacoes from "./pages/admin/AdminNotificacoes";
+import AdminLogs from "./pages/admin/AdminLogs";
+import AdminConfiguracoes from "./pages/admin/AdminConfiguracoes";
 
 const queryClient = new QueryClient();
 
@@ -51,7 +55,11 @@ const App = () => (
               <Route path="/admin/usuarios" element={<AdminUsuarios />} />
               <Route path="/admin/lojas" element={<AdminLojas />} />
               <Route path="/admin/agendamentos" element={<AdminAgendamentos />} />
+              <Route path="/admin/cupons" element={<AdminCupons />} />
+              <Route path="/admin/notificacoes" element={<AdminNotificacoes />} />
+              <Route path="/admin/logs" element={<AdminLogs />} />
               <Route path="/admin/relatorios" element={<AdminRelatorios />} />
+              <Route path="/admin/configuracoes" element={<AdminConfiguracoes />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ExternalLink } from "lucide-react";
+import { Loader2, ExternalLink, Search, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { exportToCsv } from "@/utils/exportCsv";
 
 export default function AdminLojas() {
+  const [search, setSearch] = useState("");
+
   const { data: lojas, isLoading } = useQuery({
     queryKey: ["admin-lojas"],
     queryFn: async () => {
@@ -18,14 +23,42 @@ export default function AdminLojas() {
     },
   });
 
+  const filtered = (lojas || []).filter((l) => {
+    if (!search) return true;
+    const info = l.prestador_info as Record<string, unknown> | null;
+    const nome = ((info?.nome_negocio as string) || (info?.full_name as string) || "").toLowerCase();
+    return nome.includes(search.toLowerCase());
+  });
+
+  const handleExport = () => {
+    if (!filtered.length) return;
+    exportToCsv("lojas", filtered.map((l) => {
+      const info = l.prestador_info as Record<string, unknown> | null;
+      return {
+        Prestador: (info?.nome_negocio as string) || (info?.full_name as string) || "Sem nome",
+        Status: l.ativa ? "Ativa" : "Inativa",
+        Serviços: Array.isArray(l.servicos) ? l.servicos.length : 0,
+        Profissionais: Array.isArray(l.profissionais) ? l.profissionais.length : 0,
+      };
+    }));
+  };
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Gestão de Lojas</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Gestão de Lojas</h1>
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={!filtered.length}>
+          <Download className="h-4 w-4 mr-1" /> Exportar CSV
+        </Button>
+      </div>
+
+      <div className="relative max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="Buscar por prestador..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+      </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
+        <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : (
         <div className="rounded-lg border bg-card">
           <Table>
@@ -39,39 +72,21 @@ export default function AdminLojas() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lojas?.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    Nenhuma loja encontrada
-                  </TableCell>
-                </TableRow>
+              {filtered.length === 0 && (
+                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nenhuma loja encontrada</TableCell></TableRow>
               )}
-              {lojas?.map((l) => {
+              {filtered.map((l) => {
                 const info = l.prestador_info as Record<string, unknown> | null;
                 const nome = (info?.nome_negocio as string) || (info?.full_name as string) || "Sem nome";
-                const servicos = Array.isArray(l.servicos) ? l.servicos.length : 0;
-                const profissionais = Array.isArray(l.profissionais) ? l.profissionais.length : 0;
-
                 return (
                   <TableRow key={l.id}>
                     <TableCell className="font-medium">{nome}</TableCell>
+                    <TableCell><Badge variant={l.ativa ? "default" : "secondary"}>{l.ativa ? "Ativa" : "Inativa"}</Badge></TableCell>
+                    <TableCell>{Array.isArray(l.servicos) ? l.servicos.length : 0}</TableCell>
+                    <TableCell>{Array.isArray(l.profissionais) ? l.profissionais.length : 0}</TableCell>
                     <TableCell>
-                      <Badge variant={l.ativa ? "default" : "secondary"}>
-                        {l.ativa ? "Ativa" : "Inativa"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{servicos}</TableCell>
-                    <TableCell>{profissionais}</TableCell>
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          window.open(`/agendamento-publico?prestador=${l.prestador_id}`, "_blank")
-                        }
-                      >
-                        <ExternalLink className="h-4 w-4 mr-1" />
-                        Ver Loja
+                      <Button variant="ghost" size="sm" onClick={() => window.open(`/agendamento-publico?prestador=${l.prestador_id}`, "_blank")}>
+                        <ExternalLink className="h-4 w-4 mr-1" /> Ver Loja
                       </Button>
                     </TableCell>
                   </TableRow>

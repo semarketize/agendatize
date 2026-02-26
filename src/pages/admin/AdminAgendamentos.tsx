@@ -3,9 +3,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { exportToCsv } from "@/utils/exportCsv";
 
 const statusColors: Record<string, string> = {
   agendado: "bg-blue-100 text-blue-800",
@@ -15,30 +17,38 @@ const statusColors: Record<string, string> = {
 };
 
 export default function AdminAgendamentos() {
-  const { data: agendamentos, isLoading, statusFilter, setStatusFilter, search, setSearch } =
-    useAdminAgendamentos();
+  const { data: agendamentos, isLoading, statusFilter, setStatusFilter, search, setSearch } = useAdminAgendamentos();
 
   const cancelados = agendamentos?.filter((a) => a.status === "cancelado").length ?? 0;
   const total = agendamentos?.length ?? 0;
 
+  const handleExport = () => {
+    if (!agendamentos?.length) return;
+    exportToCsv("agendamentos", agendamentos.map((a) => ({
+      Cliente: a.cliente_nome,
+      Telefone: a.cliente_telefone,
+      Data: format(new Date(a.data_hora), "dd/MM/yyyy HH:mm"),
+      Status: a.status || "agendado",
+      Valor: a.valor_final != null ? Number(a.valor_final).toFixed(2) : "",
+    })));
+  };
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Todos os Agendamentos</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Todos os Agendamentos</h1>
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={!agendamentos?.length}>
+          <Download className="h-4 w-4 mr-1" /> Exportar CSV
+        </Button>
+      </div>
 
       <div className="flex flex-wrap gap-3">
         <div className="relative max-w-xs flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar cliente..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+          <Input placeholder="Buscar cliente..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
+          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos</SelectItem>
             <SelectItem value="agendado">Agendado</SelectItem>
@@ -56,9 +66,7 @@ export default function AdminAgendamentos() {
       )}
 
       {isLoading ? (
-        <div className="flex justify-center py-10">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
+        <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : (
         <div className="rounded-lg border bg-card">
           <Table>
@@ -73,29 +81,15 @@ export default function AdminAgendamentos() {
             </TableHeader>
             <TableBody>
               {agendamentos?.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    Nenhum agendamento encontrado
-                  </TableCell>
-                </TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nenhum agendamento encontrado</TableCell></TableRow>
               )}
               {agendamentos?.map((a) => (
                 <TableRow key={a.id}>
                   <TableCell className="font-medium">{a.cliente_nome}</TableCell>
                   <TableCell>{a.cliente_telefone}</TableCell>
-                  <TableCell className="text-sm">
-                    {format(new Date(a.data_hora), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={statusColors[a.status || "agendado"]}>
-                      {a.status || "agendado"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    {a.valor_final != null
-                      ? `R$ ${Number(a.valor_final).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
-                      : "—"}
-                  </TableCell>
+                  <TableCell className="text-sm">{format(new Date(a.data_hora), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
+                  <TableCell><Badge className={statusColors[a.status || "agendado"]}>{a.status || "agendado"}</Badge></TableCell>
+                  <TableCell>{a.valor_final != null ? `R$ ${Number(a.valor_final).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

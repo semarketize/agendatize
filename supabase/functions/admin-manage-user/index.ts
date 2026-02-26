@@ -25,7 +25,6 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Verify caller is admin
     const supabaseUser = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
@@ -62,8 +61,17 @@ serve(async (req) => {
       });
     }
 
+    const logAction = async (actionName: string, details?: Record<string, unknown>) => {
+      await supabaseAdmin.from("admin_logs").insert({
+        admin_id: user.id,
+        action: actionName,
+        target_type: "user",
+        target_id: target_user_id,
+        details: details || {},
+      });
+    };
+
     if (action === "promote_admin") {
-      // Check if already admin
       const { data: existing } = await supabaseAdmin
         .from("user_roles")
         .select("id")
@@ -77,6 +85,7 @@ serve(async (req) => {
           role: "admin",
         });
       }
+      await logAction("promote_admin");
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -94,6 +103,7 @@ serve(async (req) => {
         .delete()
         .eq("user_id", target_user_id)
         .eq("role", "admin");
+      await logAction("remove_admin");
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -101,8 +111,9 @@ serve(async (req) => {
 
     if (action === "disable_user") {
       await supabaseAdmin.auth.admin.updateUserById(target_user_id, {
-        ban_duration: "876000h", // ~100 years
+        ban_duration: "876000h",
       });
+      await logAction("disable_user");
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -112,6 +123,7 @@ serve(async (req) => {
       await supabaseAdmin.auth.admin.updateUserById(target_user_id, {
         ban_duration: "none",
       });
+      await logAction("enable_user");
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

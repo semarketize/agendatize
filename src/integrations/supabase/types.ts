@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          target_id: string | null
+          target_type: string | null
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       agendamentos: {
         Row: {
           cliente_email: string | null
@@ -264,6 +294,57 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_notifications: {
+        Row: {
+          admin_id: string
+          created_at: string
+          id: string
+          message: string
+          read_by: string[] | null
+          target: Database["public"]["Enums"]["notification_target"]
+          title: string
+        }
+        Insert: {
+          admin_id: string
+          created_at?: string
+          id?: string
+          message: string
+          read_by?: string[] | null
+          target?: Database["public"]["Enums"]["notification_target"]
+          title: string
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          id?: string
+          message?: string
+          read_by?: string[] | null
+          target?: Database["public"]["Enums"]["notification_target"]
+          title?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           cor_primaria: string | null
@@ -451,6 +532,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      notification_target: "all" | "prestadores"
       status_agendamento: "agendado" | "confirmado" | "realizado" | "cancelado"
       tipo_bloqueio: "pausa" | "compromisso" | "indisponivel" | "manutencao"
       tipo_desconto: "percentual" | "fixo"
@@ -583,6 +665,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      notification_target: ["all", "prestadores"],
       status_agendamento: ["agendado", "confirmado", "realizado", "cancelado"],
       tipo_bloqueio: ["pausa", "compromisso", "indisponivel", "manutencao"],
       tipo_desconto: ["percentual", "fixo"],
