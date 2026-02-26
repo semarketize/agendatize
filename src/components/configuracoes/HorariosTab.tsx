@@ -43,33 +43,60 @@ export default function HorariosTab() {
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
-    supabase
-      .from("configuracao_horario")
-      .select("*")
-      .eq("prestador_id", user.id)
-      .is("profissional_id", null)
-      .then(({ data }) => {
-        if (data && data.length > 0) {
+    const loadHorarios = async () => {
+      const { data } = await supabase
+        .from("configuracao_horario")
+        .select("*")
+        .eq("prestador_id", user.id)
+        .is("profissional_id", null);
+
+      if (data && data.length > 0) {
+        setDays((prev) =>
+          prev.map((d) => {
+            const found = data.find((r) => r.dia_semana === d.dia_semana);
+            if (!found) return d;
+            return {
+              ...d,
+              id: found.id,
+              ativo: found.ativo ?? false,
+              horario_inicio: found.horario_inicio,
+              horario_fim: found.horario_fim,
+              intervalo_inicio: found.intervalo_inicio ?? "12:00",
+              intervalo_fim: found.intervalo_fim ?? "13:00",
+              tempo_buffer: found.tempo_buffer ?? 15,
+              tem_intervalo: !!(found.intervalo_inicio && found.intervalo_fim),
+            };
+          })
+        );
+      } else {
+        // Auto-create default schedule so public booking has available slots
+        const defaults = Array.from({ length: 7 }, (_, i) => ({
+          prestador_id: user.id,
+          dia_semana: i,
+          ativo: i >= 1 && i <= 5,
+          horario_inicio: "08:00",
+          horario_fim: "18:00",
+          intervalo_inicio: "12:00",
+          intervalo_fim: "13:00",
+          tempo_buffer: 15,
+          profissional_id: null,
+        }));
+        const { data: inserted } = await supabase
+          .from("configuracao_horario")
+          .insert(defaults)
+          .select();
+        if (inserted) {
           setDays((prev) =>
             prev.map((d) => {
-              const found = data.find((r) => r.dia_semana === d.dia_semana);
-              if (!found) return d;
-              return {
-                ...d,
-                id: found.id,
-                ativo: found.ativo ?? false,
-                horario_inicio: found.horario_inicio,
-                horario_fim: found.horario_fim,
-                intervalo_inicio: found.intervalo_inicio ?? "12:00",
-                intervalo_fim: found.intervalo_fim ?? "13:00",
-                tempo_buffer: found.tempo_buffer ?? 15,
-                tem_intervalo: !!(found.intervalo_inicio && found.intervalo_fim),
-              };
+              const found = inserted.find((r) => r.dia_semana === d.dia_semana);
+              return found ? { ...d, id: found.id } : d;
             })
           );
         }
-        setLoading(false);
-      });
+      }
+      setLoading(false);
+    };
+    loadHorarios();
   }, [user]);
 
   const update = (idx: number, partial: Partial<DayConfig>) =>
