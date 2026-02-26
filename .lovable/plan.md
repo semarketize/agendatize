@@ -1,15 +1,33 @@
 
 
-# Adicionar botão "Novo Agendamento" na página de Agendamentos
+# Fix: Tabs ficam carregando infinitamente
 
-## O que fazer
-Importar e usar o `NovoAgendamentoModal` já existente (`src/components/dashboard/NovoAgendamentoModal.tsx`) dentro da página `Agendamentos.tsx`, adicionando um botão "+ Novo Agendamento" no header.
+## Causa raiz
+Nos três componentes (`HorariosTab`, `LojaPublicaTab`, `DiagnosticoTab`), o estado `loading` inicia como `true`. O `useEffect` verifica `if (!user) return;` -- mas quando `user` é `null` (AuthContext ainda carregando), ele retorna sem nunca chamar `setLoading(false)`, deixando o spinner rodando para sempre.
 
-## Alteração em `src/pages/Agendamentos.tsx`
-1. Importar `NovoAgendamentoModal` e o ícone `Plus` do lucide-react
-2. Adicionar estado `modalOpen` para controlar abertura do modal
-3. Adicionar botão "+ Novo Agendamento" ao lado do título `<h1>`
-4. Renderizar `<NovoAgendamentoModal open={modalOpen} onOpenChange={setModalOpen} />` no JSX
+## Correção
 
-Nenhum arquivo novo necessário -- o modal já existe e funciona.
+### `HorariosTab.tsx` (linha 45)
+Mudar de:
+```typescript
+if (!user) return;
+```
+Para:
+```typescript
+if (!user) { setLoading(false); return; }
+```
+
+### `LojaPublicaTab.tsx` (linha 25)
+Mesma correção no useEffect:
+```typescript
+if (!user) { setLoading(false); return; }
+```
+
+### `DiagnosticoTab.tsx` (linha 21, dentro de `load`)
+Mesma correção:
+```typescript
+if (!user) { setLoading(false); return; }
+```
+
+3 arquivos alterados, 1 linha em cada.
 
