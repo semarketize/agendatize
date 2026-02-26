@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { compressImage } from "@/utils/imageCompression";
+import CompressionToast from "@/components/CompressionToast";
+import { Upload, Save, Loader2 } from "lucide-react";
+
+interface ProfileData {
+  nome_negocio: string;
+  descricao_negocio: string;
+  cor_primaria: string;
+  endereco: string;
+  whatsapp: string;
+  instagram: string;
+  facebook: string;
+  logo_url: string;
+}
+
+const empty: ProfileData = {
+  nome_negocio: "",
+  descricao_negocio: "",
+  cor_primaria: "#3b82f6",
+  endereco: "",
+  whatsapp: "",
+  instagram: "",
+  facebook: "",
+  logo_url: "",
+};
+
+export default function PerfilTab() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [form, setForm] = useState<ProfileData>(empty);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [compression, setCompression] = useState<{ original: number; compressed: number; percent: number } | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    setLoading(true);
+    supabase
+      .from("profiles")
+      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => {
+        if (data) setForm({ ...empty, ...Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v ?? ""])) });
+        setLoading(false);
+      });
+  }, [user]);
+
+  const set = (k: keyof ProfileData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const handleLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    try {
+      const result = await compressImage(file);
+      setCompression({ original: result.originalSize, compressed: result.compressedSize, percent: result.reductionPercent });
+      const path = `${user.id}/logo.jpg`;
+      const { error } = await supabase.storage.from("logos").upload(path, result.blob, { upsert: true, contentType: "image/jpeg" });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(path);
+      setForm((f) => ({ ...f, logo_url: urlData.publicUrl + "?t=" + Date.now() }));
+      toast({ title: "Logo atualizada!" });
+    } catch {
+      toast({ title: "Erro ao enviar logo", variant: "destructive" });
+    }
+  };
+
+  const save = async () => {
+    if (!user) return;
+    setSaving(true);
+    const { error } = await supabase.from("profiles").update(form).eq("id", user.id);
+    setSaving(false);
+    toast(error ? { title: "Erro ao salvar", variant: "destructive" } : { title: "Perfil salvo com sucesso!" });
+  };
+
+  if (loading) return <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>;
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader><CardTitle>Perfil do Negócio</CardTitle></CardHeader>
+      <CardContent className="space-y-6">
+        {compression && <CompressionToast originalSize={compression.original} compressedSize={compression.compressed} reductionPercent={compression.percent} onDismiss={() => setCompression(null)} />}
+
+        <div className="flex items-center gap-6">
+          <div className="relative h-24 w-24 rounded-full border-2 border-dashed border-muted-foreground/30 overflow-hidden flex items-center justify-center bg-muted cursor-pointer" onClick={() => fileRef.current?.click()}>
+            {form.logo_url ? <img src={form.logo_url} alt="Logo" className="h-full w-full object-cover" /> : <Upload className="h-8 w-8 text-muted-foreground" />}
+          </div>
+          <div>
+            <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>Enviar Logo</Button>
+            <p className="text-xs text-muted-foreground mt-1">JPG/PNG, comprimida automaticamente</p>
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Nome do Negócio</Label>
+            <Input value={form.nome_negocio} onChange={set("nome_negocio")} placeholder="Meu Salão" />
+          </div>
+          <div className="space-y-2">
+            <Label>Cor Primária</Label>
+            <div className="flex gap-2 items-center">
+              <input type="color" value={form.cor_primaria} onChange={set("cor_primaria")} className="h-10 w-14 rounded border border-input cursor-pointer" />
+              <Input value={form.cor_primaria} onChange={set("cor_primaria")} className="w-28" />
+            </div>
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label>Descrição</Label>
+            <Textarea value={form.descricao_negocio} onChange={set("descricao_negocio")} rows={3} placeholder="Descreva seu negócio..." />
+          </div>
+          <div className="space-y-2">
+            <Label>Endereço</Label>
+            <Input value={form.endereco} onChange={set("endereco")} placeholder="Rua, número, bairro" />
+          </div>
+          <div className="space-y-2">
+            <Label>WhatsApp</Label>
+            <Input value={form.whatsapp} onChange={set("whatsapp")} placeholder="(11) 99999-9999" />
+          </div>
+          <div className="space-y-2">
+            <Label>Instagram</Label>
+            <Input value={form.instagram} onChange={set("instagram")} placeholder="@meunegocio" />
+          </div>
+          <div className="space-y-2">
+            <Label>Facebook</Label>
+            <Input value={form.facebook} onChange={set("facebook")} placeholder="facebook.com/meunegocio" />
+          </div>
+        </div>
+
+        <Button onClick={save} disabled={saving} className="w-full md:w-auto">
+          {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+          Salvar Perfil
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
