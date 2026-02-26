@@ -52,7 +52,7 @@ serve(async (req) => {
       });
     }
 
-    const { action, target_user_id } = await req.json();
+    const { action, target_user_id, motivo } = await req.json();
 
     if (!target_user_id || !action) {
       return new Response(JSON.stringify({ error: "Parâmetros inválidos" }), {
@@ -104,6 +104,36 @@ serve(async (req) => {
         .eq("user_id", target_user_id)
         .eq("role", "admin");
       await logAction("remove_admin");
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "block_user") {
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          bloqueado: true,
+          bloqueado_em: new Date().toISOString(),
+          motivo_bloqueio: motivo || null,
+        })
+        .eq("id", target_user_id);
+      await logAction("block_user", { motivo: motivo || null });
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "unblock_user") {
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          bloqueado: false,
+          bloqueado_em: null,
+          motivo_bloqueio: null,
+        })
+        .eq("id", target_user_id);
+      await logAction("unblock_user");
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

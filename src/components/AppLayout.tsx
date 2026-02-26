@@ -4,12 +4,15 @@ import { Outlet, Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function AppLayout() {
   const { user, loading: authLoading } = useAuth();
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [bloqueado, setBloqueado] = useState(false);
+  const [motivoBloqueio, setMotivoBloqueio] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading || !user) {
@@ -18,11 +21,13 @@ export function AppLayout() {
     }
     supabase
       .from("profiles")
-      .select("nome_negocio")
+      .select("nome_negocio, bloqueado, motivo_bloqueio")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
         setNeedsOnboarding(!data?.nome_negocio);
+        setBloqueado(!!data?.bloqueado);
+        setMotivoBloqueio(data?.motivo_bloqueio || null);
         setCheckingOnboarding(false);
       });
   }, [user, authLoading]);
@@ -31,6 +36,30 @@ export function AppLayout() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (bloqueado) {
+    return (
+      <div className="min-h-screen flex items-center justify-center agendatize-bg p-4">
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <ShieldOff className="h-8 w-8 text-destructive" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">Conta Suspensa</h1>
+          <p className="text-muted-foreground">
+            Sua conta foi temporariamente suspensa. Entre em contato com o suporte para mais informações.
+          </p>
+          {motivoBloqueio && (
+            <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+              <strong>Motivo:</strong> {motivoBloqueio}
+            </div>
+          )}
+          <Button variant="outline" onClick={() => supabase.auth.signOut()}>
+            Sair
+          </Button>
+        </div>
       </div>
     );
   }
