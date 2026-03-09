@@ -494,7 +494,7 @@ export default function AgendamentoPublico() {
                         className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
-                        style={isSelected ? { borderColor: corPrimaria, ["--tw-ring-color" as any]ng-color" as any]: corPrimaria } : {}}
+                        style={isSelected ? { borderColor: corPrimaria, ["--tw-ring-color" as any]ng-color" as any]ng-color" as any]: corPrimaria } : {}}
                       >
                         {/* Image */}
                         {s.imagem_url ? (
@@ -578,7 +578,7 @@ export default function AgendamentoPublico() {
                     className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                       selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
                     }`}
-                    style={selectedProfissional?.id === "sem-["--tw-ring-color" as any]ia" ? { ringColor: corPrimaria } : {}}
+                    style={selectedProfissio["--tw-ring-color" as any]== "sem-["--tw-ring-color" as any]ia" ? { ringColor: corPrimaria } : {}}
                     onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
@@ -598,7 +598,7 @@ export default function AgendamentoPublico() {
                         className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
-                        style={isSelected ? { ringColor: corPrimaria } : {}}
+            ["--tw-ring-color" as any]   style={isSelected ? { ringColor: corPrimaria } : {}}
                         onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
