@@ -494,7 +494,7 @@ export default function AgendamentoPublico() {
                         className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
-                        style={isSelected ? { borderColor: corPrimaria, ["--tw-ring-color" as any]ng-color" as any]ng-color" as any]: corPrimaria } : {}}
+                        style={isSelected ? { borderColor: corPrimaria } : {}}
                       >
                         {/* Image */}
                         {s.imagem_url ? (
