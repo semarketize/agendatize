@@ -10,12 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/utils/dateUtils";
-import { format, addDays, addMinutes, parseISO, isBefore, isAfter, isSameDay } from "date-fns";
+import { format, addDays, addMinutes, isBefore, isAfter, isSameDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Clock, User, CheckCircle2, ChevronLeft, ChevronRight,
-  Scissors, Calendar as CalendarIcon, Tag, MessageCircle
+  Scissors, Calendar as CalendarIcon, Tag, MessageCircle, ClipboardList,
+  MapPin, Phone, Mail, Info, ExternalLink
 } from "lucide-react";
 
 interface LojaData {
@@ -35,6 +36,9 @@ const stepVariants = {
   exit: { opacity: 0, x: -40 },
 };
 
+const STEP_ICONS = [Scissors, User, CalendarIcon, ClipboardList, CheckCircle2];
+const STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados", "Confirmar"];
+
 export default function AgendamentoPublico() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -44,15 +48,16 @@ export default function AgendamentoPublico() {
   const [loading, setLoading] = useState(true);
   const [loja, setLoja] = useState<LojaData | null>(null);
   const [step, setStep] = useState(0);
+  const [showInfo, setShowInfo] = useState(false);
 
-  // Step 1
+  // Step 0
   const [selectedServico, setSelectedServico] = useState<any>(null);
-  // Step 2
+  // Step 1
   const [selectedProfissional, setSelectedProfissional] = useState<any | null>(null);
-  // Step 3
+  // Step 2
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
-  // Step 4
+  // Step 3
   const [clienteNome, setClienteNome] = useState("");
   const [clienteTelefone, setClienteTelefone] = useState("");
   const [clienteEmail, setClienteEmail] = useState("");
@@ -62,15 +67,12 @@ export default function AgendamentoPublico() {
   const [cupomLoading, setCupomLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch fresh agendamentos from DB (not cached loja_publica snapshot)
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
-
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
 
   useEffect(() => {
     if (!prestadorId) return;
     (async () => {
-      // Check if provider is blocked
       const { data: profile } = await supabase
         .from("profiles")
         .select("bloqueado")
@@ -97,7 +99,6 @@ export default function AgendamentoPublico() {
     })();
   }, [prestadorId]);
 
-  // Fetch fresh agendamentos whenever date changes
   useEffect(() => {
     if (!prestadorId || !selectedDate) return;
     const dayStart = new Date(selectedDate);
@@ -116,7 +117,6 @@ export default function AgendamentoPublico() {
 
   const corPrimaria = loja?.prestador_info?.cor_primaria || "#3b82f6";
 
-  // Profissionais that serve the selected service
   const profissionaisFiltrados = useMemo(() => {
     if (!loja || !selectedServico) return [];
     return (loja.profissionais || []).filter((p: any) =>
@@ -124,13 +124,11 @@ export default function AgendamentoPublico() {
     );
   }, [loja, selectedServico]);
 
-  // Parse horarios
   const horarios = useMemo(() => {
     if (!loja?.configuracoes_horario_json) return [];
     try { return JSON.parse(loja.configuracoes_horario_json); } catch { return []; }
   }, [loja]);
 
-  // Generate slots for selected date
   const slots = useMemo(() => {
     if (!selectedDate || !selectedServico || !horarios.length) return [];
     const dayOfWeek = selectedDate.getDay();
@@ -152,7 +150,6 @@ export default function AgendamentoPublico() {
 
     const generated: string[] = [];
     for (let min = inicio; min + duracao <= fim; min += duracao + buffer) {
-      // Skip if slot overlaps with break
       if (intInicio !== null && intFim !== null) {
         const slotEnd = min + duracao;
         if (min < intFim && slotEnd > intInicio) continue;
@@ -160,7 +157,6 @@ export default function AgendamentoPublico() {
       generated.push(`${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
     }
 
-    // Remove slots occupied by existing agendamentos
     const agendamentosParaFiltrar = freshAgendamentos.length > 0 ? freshAgendamentos : (loja?.agendamentos || []);
     return generated.filter((slot) => {
       const slotStart = new Date(selectedDate);
@@ -168,10 +164,8 @@ export default function AgendamentoPublico() {
       slotStart.setHours(h, m, 0, 0);
       const slotEnd = addMinutes(slotStart, duracao);
 
-      // Check against agendamentos
       for (const ag of agendamentosParaFiltrar) {
         if (ag.status === "cancelado") continue;
-        // If a professional is selected, only filter agendamentos for that professional
         if (selectedProfissional && selectedProfissional.id !== "sem-preferencia" && ag.profissional_id && ag.profissional_id !== selectedProfissional.id) continue;
 
         const agStart = new Date(ag.data_hora);
@@ -181,7 +175,6 @@ export default function AgendamentoPublico() {
         if (isBefore(slotStart, agEndWithBuffer) && isAfter(slotEnd, agStart)) return false;
       }
 
-      // Check against bloqueios
       for (const bl of (loja?.bloqueios_horario || [])) {
         if (!bl.ativo) continue;
         const blStart = new Date(bl.data_inicio);
@@ -189,14 +182,12 @@ export default function AgendamentoPublico() {
         if (isBefore(slotStart, blEnd) && isAfter(slotEnd, blStart)) return false;
       }
 
-      // Don't show past slots for today
       if (isSameDay(selectedDate, new Date()) && isBefore(slotStart, new Date())) return false;
 
       return true;
     });
   }, [selectedDate, selectedServico, horarios, freshAgendamentos, loja, selectedProfissional]);
 
-  // Disabled days for calendar (no config or in the past)
   const disabledDays = useMemo(() => {
     const activeDays = new Set(horarios.filter((h: any) => h.ativo).map((h: any) => h.dia_semana));
     return (date: Date) => {
@@ -287,7 +278,6 @@ export default function AgendamentoPublico() {
 
       if (error) throw error;
 
-      // Increment coupon usage
       if (cupomAplicado) {
         await supabase.from("cupons").update({
           usos_atuais: (cupomAplicado.usos_atuais || 0) + 1,
@@ -310,190 +300,382 @@ export default function AgendamentoPublico() {
     setSubmitting(false);
   };
 
+  // --- LOADING / ERROR STATES ---
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <div className="flex flex-col items-center gap-3">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Carregando...</p>
+      </div>
     </div>
   );
 
   if (prestadorBloqueado) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
-      <CalendarIcon className="h-16 w-16 text-muted-foreground" />
-      <h1 className="text-2xl font-bold text-foreground">Loja temporariamente indisponível</h1>
-      <p className="text-muted-foreground">Esta loja está temporariamente fora do ar. Tente novamente mais tarde.</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 text-center gap-4">
+      <div className="bg-card rounded-2xl shadow-xl p-10 max-w-md">
+        <CalendarIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+        <h1 className="text-2xl font-bold text-foreground">Loja temporariamente indisponível</h1>
+        <p className="text-muted-foreground mt-2">Esta loja está temporariamente fora do ar. Tente novamente mais tarde.</p>
+      </div>
     </div>
   );
 
   if (!loja) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
-      <CalendarIcon className="h-16 w-16 text-muted-foreground" />
-      <h1 className="text-2xl font-bold text-foreground">Loja não encontrada</h1>
-      <p className="text-muted-foreground">Esta loja não existe ou não está ativa no momento.</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 text-center gap-4">
+      <div className="bg-card rounded-2xl shadow-xl p-10 max-w-md">
+        <CalendarIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+        <h1 className="text-2xl font-bold text-foreground">Loja não encontrada</h1>
+        <p className="text-muted-foreground mt-2">Esta loja não existe ou não está ativa no momento.</p>
+      </div>
     </div>
   );
 
-  const stepTitles = ["Serviço", "Profissional", "Data e Horário", "Seus Dados"];
+  const prestadorInfo = loja.prestador_info || {};
+  const whatsappNumber = prestadorInfo.whatsapp;
 
   return (
-    <div className="min-h-screen bg-background" style={{ "--dynamic-primary": corPrimaria } as any}>
-      {/* Header */}
-      <header className="border-b bg-card px-4 py-4 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto flex items-center gap-3">
-          {loja.prestador_info?.logo_url && (
-            <img src={loja.prestador_info.logo_url} alt="Logo" className="h-10 w-10 rounded-full object-cover" />
-          )}
-          <div>
-            <h1 className="font-bold text-foreground text-lg leading-tight">
-              {loja.prestador_info?.nome_negocio || "Agendamento Online"}
-            </h1>
-            <p className="text-xs text-muted-foreground">Agende seu horário</p>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20">
+      {/* ========== BANNER + PROFILE CARD ========== */}
+      <div className="relative">
+        {/* Banner */}
+        <div
+          className="h-40 md:h-52 w-full"
+          style={{
+            background: `linear-gradient(135deg, ${corPrimaria}cc, ${corPrimaria}88, ${corPrimaria}44)`,
+          }}
+        />
 
-      {/* Stepper */}
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-2">
-        <div className="flex items-center justify-between mb-6">
-          {stepTitles.map((title, i) => (
-            <div key={i} className="flex flex-col items-center flex-1">
-              <div
-                className={`h-8 w-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
-                  i <= step ? "text-primary-foreground" : "bg-muted text-muted-foreground"
-                }`}
-                style={i <= step ? { backgroundColor: corPrimaria } : {}}
-              >
-                {i < step ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
-              </div>
-              <span className={`text-[10px] mt-1 ${i <= step ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                {title}
-              </span>
+        {/* Profile Card overlapping banner */}
+        <div className="max-w-4xl mx-auto px-4 -mt-16 relative z-10">
+          <div className="bg-card rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+            {/* Avatar */}
+            <div className="relative flex-shrink-0">
+              {prestadorInfo.logo_url ? (
+                <img
+                  src={prestadorInfo.logo_url}
+                  alt="Logo"
+                  className="h-20 w-20 rounded-2xl object-cover border-4 border-card shadow-md"
+                />
+              ) : (
+                <div
+                  className="h-20 w-20 rounded-2xl border-4 border-card shadow-md flex items-center justify-center text-2xl font-bold text-card"
+                  style={{ backgroundColor: corPrimaria }}
+                >
+                  {(prestadorInfo.nome_negocio || "A").charAt(0).toUpperCase()}
+                </div>
+              )}
+              {/* Online badge */}
+              <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-card" />
             </div>
-          ))}
+
+            {/* Info */}
+            <div className="flex-1 text-center sm:text-left">
+              <h1 className="text-xl md:text-2xl font-bold text-foreground">
+                {prestadorInfo.nome_negocio || "Agendamento Online"}
+              </h1>
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
+                <Badge variant="secondary" className="text-xs font-normal">
+                  <CalendarIcon className="h-3 w-3 mr-1" /> Agendamento Online
+                </Badge>
+                {prestadorInfo.endereco && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <MapPin className="h-3 w-3" /> {prestadorInfo.endereco}
+                  </span>
+                )}
+              </div>
+              {/* Toggle info */}
+              <button
+                onClick={() => setShowInfo(!showInfo)}
+                className="mt-2 text-xs font-medium flex items-center gap-1 mx-auto sm:mx-0 hover:opacity-80 transition-opacity"
+                style={{ color: corPrimaria }}
+              >
+                <Info className="h-3.5 w-3.5" />
+                {showInfo ? "Ocultar informações" : "Ver mais informações"}
+              </button>
+            </div>
+          </div>
+
+          {/* Expanded info */}
+          <AnimatePresence>
+            {showInfo && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                className="bg-card rounded-b-2xl shadow-xl -mt-2 px-5 overflow-hidden"
+              >
+                <div className="pb-5 pt-4 border-t border-border space-y-2 text-sm text-muted-foreground">
+                  {prestadorInfo.descricao_negocio && <p>{prestadorInfo.descricao_negocio}</p>}
+                  {prestadorInfo.telefone && (
+                    <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5" /> {prestadorInfo.telefone}</p>
+                  )}
+                  {prestadorInfo.email && (
+                    <p className="flex items-center gap-2"><Mail className="h-3.5 w-3.5" /> {prestadorInfo.email}</p>
+                  )}
+                  {prestadorInfo.instagram && (
+                    <a href={`https://instagram.com/${prestadorInfo.instagram.replace("@", "")}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-foreground transition-colors">
+                      <ExternalLink className="h-3.5 w-3.5" /> @{prestadorInfo.instagram.replace("@", "")}
+                    </a>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-2xl mx-auto px-4 pb-24">
+      {/* ========== STEPPER ========== */}
+      <div className="max-w-4xl mx-auto px-4 pt-8 pb-2">
+        <div className="flex items-center justify-between relative">
+          {/* Connector line */}
+          <div className="absolute top-5 left-0 right-0 h-0.5 bg-border mx-8 md:mx-12" />
+          <div
+            className="absolute top-5 left-0 h-0.5 mx-8 md:mx-12 transition-all duration-500"
+            style={{
+              backgroundColor: corPrimaria,
+              width: `${(step / (STEP_LABELS.length - 1)) * 100}%`,
+              maxWidth: "calc(100% - 4rem)",
+            }}
+          />
+
+          {STEP_LABELS.map((label, i) => {
+            const Icon = STEP_ICONS[i];
+            const isActive = i <= step;
+            const isCurrent = i === step;
+            return (
+              <div key={i} className="flex flex-col items-center relative z-10 flex-1">
+                <div
+                  className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm ${
+                    isCurrent
+                      ? "scale-110 shadow-md"
+                      : isActive
+                        ? ""
+                        : "bg-card border-2 border-border"
+                  }`}
+                  style={isActive ? { backgroundColor: corPrimaria, color: "white" } : {}}
+                >
+                  {i < step ? (
+                    <CheckCircle2 className="h-5 w-5" />
+                  ) : (
+                    <Icon className="h-4 w-4" style={!isActive ? { color: "hsl(var(--muted-foreground))" } : {}} />
+                  )}
+                </div>
+                <span className={`text-[10px] md:text-xs mt-1.5 font-medium transition-colors ${
+                  isActive ? "text-foreground" : "text-muted-foreground"
+                } hidden sm:block`}>
+                  {label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ========== CONTENT ========== */}
+      <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <AnimatePresence mode="wait">
           <motion.div key={step} variants={stepVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
-            {/* Step 0: Serviço */}
+
+            {/* ===== STEP 0: SERVIÇO ===== */}
             {step === 0 && (
-              <div className="space-y-3">
-                <h2 className="text-lg font-semibold text-foreground">Escolha um serviço</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any) => (
-                    <Card
-                      key={s.id}
-                      className={`cursor-pointer transition-all hover:shadow-md ${selectedServico?.id === s.id ? "ring-2 shadow-md" : ""}`}
-                      style={selectedServico?.id === s.id ? { borderColor: corPrimaria } : {}}
-                      onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
-                    >
-                      <CardContent className="p-4 flex gap-3">
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-bold text-foreground">Selecionar Serviço</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Escolha o serviço que deseja agendar</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any) => {
+                    const isSelected = selectedServico?.id === s.id;
+                    return (
+                      <div
+                        key={s.id}
+                        onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
+                        className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
+                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
+                        }`}
+                        style={isSelected ? { borderColor: corPrimaria, ringColor: corPrimaria } : {}}
+                      >
+                        {/* Image */}
                         {s.imagem_url ? (
-                          <img src={s.imagem_url} alt={s.nome} className="h-16 w-16 rounded-lg object-cover flex-shrink-0" />
+                          <div className="aspect-[16/9] overflow-hidden">
+                            <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover" />
+                          </div>
                         ) : (
-                          <div className="h-16 w-16 rounded-lg flex items-center justify-center flex-shrink-0" style={{ backgroundColor: s.cor || corPrimaria + "22" }}>
-                            <Scissors className="h-6 w-6" style={{ color: s.cor || corPrimaria }} />
+                          <div className="aspect-[16/9] flex items-center justify-center" style={{ backgroundColor: (s.cor || corPrimaria) + "15" }}>
+                            <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.6 }} />
                           </div>
                         )}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-foreground truncate">{s.nome}</p>
-                          <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-                            <Clock className="h-3.5 w-3.5" /> {s.duracao}min
+
+                        {/* Info */}
+                        <div className="p-4 space-y-3">
+                          <h3 className="text-lg font-semibold text-foreground">{s.nome}</h3>
+                          {s.descricao && (
+                            <p className="text-sm text-muted-foreground line-clamp-2">{s.descricao}</p>
+                          )}
+
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                              <span className="flex items-center gap-1">
+                                <Clock className="h-4 w-4" /> {s.duracao}min
+                              </span>
+                            </div>
+                            <span className="text-lg font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </span>
                           </div>
-                          <p className="font-bold mt-1" style={{ color: corPrimaria }}>{formatCurrency(s.preco)}</p>
+
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                              <CheckCircle2 className="h-3 w-3" /> Disponível para agendamento
+                            </span>
+                          </div>
+
+                          <Button
+                            className="w-full rounded-xl text-sm font-semibold"
+                            style={{ backgroundColor: corPrimaria }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedServico(s);
+                              setSelectedProfissional(null);
+                              setSelectedDate(undefined);
+                              setSelectedSlot(null);
+                              setStep(1);
+                            }}
+                          >
+                            <CalendarIcon className="h-4 w-4 mr-2" />
+                            Agendar Agora
+                          </Button>
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                      </div>
+                    );
+                  })}
                 </div>
-                <Button className="w-full mt-4" disabled={!selectedServico} onClick={() => setStep(1)} style={{ backgroundColor: corPrimaria }}>
-                  Continuar <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
+
+                {selectedServico && (
+                  <Button
+                    className="w-full md:w-auto md:min-w-[200px] md:mx-auto md:flex rounded-xl"
+                    style={{ backgroundColor: corPrimaria }}
+                    onClick={() => setStep(1)}
+                  >
+                    Continuar <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                )}
               </div>
             )}
 
-            {/* Step 1: Profissional */}
+            {/* ===== STEP 1: PROFISSIONAL ===== */}
             {step === 1 && (
-              <div className="space-y-3">
-                <h2 className="text-lg font-semibold text-foreground">Escolha um profissional</h2>
-                <Card
-                  className={`cursor-pointer transition-all ${selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-md" : ""}`}
-                  style={selectedProfissional?.id === "sem-preferencia" ? { borderColor: corPrimaria } : {}}
-                  onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
-                >
-                  <CardContent className="p-4 flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
-                      <User className="h-5 w-5 text-muted-foreground" />
-                    </div>
-                    <p className="font-medium text-foreground">Sem preferência</p>
-                  </CardContent>
-                </Card>
-                {profissionaisFiltrados.map((p: any) => (
-                  <Card
-                    key={p.id}
-                    className={`cursor-pointer transition-all hover:shadow-md ${selectedProfissional?.id === p.id ? "ring-2 shadow-md" : ""}`}
-                    style={selectedProfissional?.id === p.id ? { borderColor: corPrimaria } : {}}
-                    onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-bold text-foreground">Escolher Profissional</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Selecione o profissional de sua preferência</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Sem preferência */}
+                  <div
+                    className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
+                      selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
+                    }`}
+                    style={selectedProfissional?.id === "sem-preferencia" ? { ringColor: corPrimaria } : {}}
+                    onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
-                    <CardContent className="p-4 flex items-center gap-3">
-                      {p.foto_perfil_url ? (
-                        <img src={p.foto_perfil_url} alt={p.nome} className="h-12 w-12 rounded-full object-cover" />
-                      ) : (
-                        <div className="h-12 w-12 rounded-full flex items-center justify-center" style={{ backgroundColor: (p.cor || "#10b981") + "22" }}>
-                          <User className="h-5 w-5" style={{ color: p.cor || "#10b981" }} />
+                    <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
+                      <User className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-foreground">Sem preferência</p>
+                      <p className="text-xs text-muted-foreground">Qualquer profissional disponível</p>
+                    </div>
+                  </div>
+
+                  {profissionaisFiltrados.map((p: any) => {
+                    const isSelected = selectedProfissional?.id === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
+                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
+                        }`}
+                        style={isSelected ? { ringColor: corPrimaria } : {}}
+                        onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
+                      >
+                        {p.foto_perfil_url ? (
+                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0" />
+                        ) : (
+                          <div
+                            className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: (p.cor || "#10b981") + "22" }}
+                          >
+                            <User className="h-6 w-6" style={{ color: p.cor || "#10b981" }} />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">{p.nome}</p>
+                          {p.descricao && <p className="text-xs text-muted-foreground line-clamp-1">{p.descricao}</p>}
                         </div>
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">{p.nome}</p>
-                        {p.descricao && <p className="text-xs text-muted-foreground line-clamp-1">{p.descricao}</p>}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-                <div className="flex gap-2 mt-4">
-                  <Button variant="outline" onClick={() => setStep(0)} className="flex-1">
+                    );
+                  })}
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <Button variant="outline" onClick={() => setStep(0)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
-                  <Button className="flex-1" disabled={!selectedProfissional} onClick={() => setStep(2)} style={{ backgroundColor: corPrimaria }}>
+                  <Button
+                    className="flex-1 rounded-xl h-11"
+                    disabled={!selectedProfissional}
+                    onClick={() => setStep(2)}
+                    style={{ backgroundColor: corPrimaria }}
+                  >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 2: Data e Horário */}
+            {/* ===== STEP 2: DATA & HORA ===== */}
             {step === 2 && (
-              <div className="space-y-4">
-                <h2 className="text-lg font-semibold text-foreground">Escolha data e horário</h2>
-                <div className="flex justify-center">
-                  <Calendar
-                    mode="single"
-                    selected={selectedDate}
-                    onSelect={(d) => { setSelectedDate(d); setSelectedSlot(null); }}
-                    disabled={disabledDays}
-                    locale={ptBR}
-                    fromDate={new Date()}
-                    toDate={addDays(new Date(), 30)}
-                  />
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-bold text-foreground">Data e Horário</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Selecione a data e o horário desejado</p>
                 </div>
+
+                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
+                  <div className="flex justify-center">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={(d) => { setSelectedDate(d); setSelectedSlot(null); }}
+                      disabled={disabledDays}
+                      locale={ptBR}
+                      fromDate={new Date()}
+                      toDate={addDays(new Date(), 30)}
+                    />
+                  </div>
+                </div>
+
                 {selectedDate && (
-                  <div>
-                    <p className="text-sm font-medium text-foreground mb-2">
-                      Horários disponíveis — {format(selectedDate, "dd 'de' MMMM", { locale: ptBR })}
+                  <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
+                    <p className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <Clock className="h-4 w-4" style={{ color: corPrimaria }} />
+                      Horários — {format(selectedDate, "dd 'de' MMMM", { locale: ptBR })}
                     </p>
                     {slots.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nenhum horário disponível nesta data.</p>
+                      <p className="text-sm text-muted-foreground py-4 text-center">Nenhum horário disponível nesta data.</p>
                     ) : (
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                         {slots.map((slot) => (
                           <Button
                             key={slot}
                             variant={selectedSlot === slot ? "default" : "outline"}
                             size="sm"
                             onClick={() => setSelectedSlot(slot)}
+                            className="rounded-xl text-sm font-medium"
                             style={selectedSlot === slot ? { backgroundColor: corPrimaria } : {}}
-                            className="text-sm"
                           >
                             {slot}
                           </Button>
@@ -502,92 +684,66 @@ export default function AgendamentoPublico() {
                     )}
                   </div>
                 )}
-                <div className="flex gap-2 mt-4">
-                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1">
+
+                <div className="flex gap-3 mt-6">
+                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
-                  <Button className="flex-1" disabled={!selectedSlot} onClick={() => setStep(3)} style={{ backgroundColor: corPrimaria }}>
+                  <Button
+                    className="flex-1 rounded-xl h-11"
+                    disabled={!selectedSlot}
+                    onClick={() => setStep(3)}
+                    style={{ backgroundColor: corPrimaria }}
+                  >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 3: Dados do Cliente */}
+            {/* ===== STEP 3: DADOS DO CLIENTE ===== */}
             {step === 3 && (
-              <div className="space-y-4">
-                <h2 className="text-lg font-semibold text-foreground">Seus dados</h2>
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-bold text-foreground">Seus Dados</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Preencha suas informações para o agendamento</p>
+                </div>
 
-                {/* Resumo */}
-                <Card>
-                  <CardContent className="p-4 space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Serviço</span>
-                      <span className="font-medium text-foreground">{selectedServico?.nome}</span>
-                    </div>
-                    {selectedProfissional && selectedProfissional.id !== "sem-preferencia" && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Profissional</span>
-                        <span className="font-medium text-foreground">{selectedProfissional.nome}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Data/Hora</span>
-                      <span className="font-medium text-foreground">
-                        {selectedDate && format(selectedDate, "dd/MM/yyyy", { locale: ptBR })} às {selectedSlot}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Duração</span>
-                      <span className="font-medium text-foreground">{selectedServico?.duracao}min</span>
-                    </div>
-                    <div className="border-t pt-2 flex justify-between">
-                      <span className="text-muted-foreground">Valor</span>
-                      <div className="text-right">
-                        {desconto > 0 && (
-                          <span className="line-through text-muted-foreground mr-2 text-xs">{formatCurrency(valorOriginal)}</span>
-                        )}
-                        <span className="font-bold" style={{ color: corPrimaria }}>{formatCurrency(valorFinal)}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <div className="space-y-3">
+                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6 space-y-4">
                   <div>
-                    <Label>Nome *</Label>
-                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} />
+                    <Label className="text-sm font-medium">Nome completo *</Label>
+                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} className="mt-1 rounded-xl" />
                   </div>
                   <div>
-                    <Label>Telefone *</Label>
-                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" maxLength={20} />
+                    <Label className="text-sm font-medium">Telefone *</Label>
+                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" maxLength={20} className="mt-1 rounded-xl" />
                   </div>
                   <div>
-                    <Label>Email (opcional)</Label>
-                    <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} />
+                    <Label className="text-sm font-medium">Email (opcional)</Label>
+                    <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} className="mt-1 rounded-xl" />
                   </div>
                   <div>
-                    <Label>Observações (opcional)</Label>
-                    <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Alguma observação..." maxLength={500} rows={2} />
+                    <Label className="text-sm font-medium">Observações (opcional)</Label>
+                    <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Alguma observação..." maxLength={500} rows={2} className="mt-1 rounded-xl" />
                   </div>
 
                   {/* Cupom */}
                   <div>
-                    <Label>Cupom de desconto</Label>
-                    <div className="flex gap-2">
+                    <Label className="text-sm font-medium">Cupom de desconto</Label>
+                    <div className="flex gap-2 mt-1">
                       <Input
                         value={cupomCodigo}
                         onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
                         placeholder="CODIGO"
                         maxLength={30}
-                        className="uppercase"
+                        className="uppercase rounded-xl"
                       />
-                      <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()}>
+                      <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()} className="rounded-xl">
                         {cupomLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Tag className="h-4 w-4" />}
                       </Button>
                     </div>
                     {cupomAplicado && (
-                      <Badge className="mt-1 text-xs" style={{ backgroundColor: corPrimaria }}>
+                      <Badge className="mt-2 text-xs" style={{ backgroundColor: corPrimaria }}>
                         {cupomAplicado.tipo_desconto === "percentual"
                           ? `${cupomAplicado.valor_desconto}% de desconto`
                           : `${formatCurrency(cupomAplicado.valor_desconto)} de desconto`}
@@ -596,25 +752,133 @@ export default function AgendamentoPublico() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 mt-4">
-                  <Button variant="outline" onClick={() => setStep(2)} className="flex-1">
+                <div className="flex gap-3 mt-6">
+                  <Button variant="outline" onClick={() => setStep(2)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
-                    className="flex-1"
-                    disabled={submitting || !clienteNome.trim() || !clienteTelefone.trim()}
-                    onClick={confirmar}
+                    className="flex-1 rounded-xl h-11"
+                    disabled={!clienteNome.trim() || !clienteTelefone.trim()}
+                    onClick={() => setStep(4)}
                     style={{ backgroundColor: corPrimaria }}
                   >
-                    {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <CheckCircle2 className="h-4 w-4 mr-1" />}
-                    Confirmar
+                    Revisar <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
               </div>
             )}
+
+            {/* ===== STEP 4: CONFIRMAR ===== */}
+            {step === 4 && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl md:text-2xl font-bold text-foreground">Confirmar Agendamento</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Revise os dados e confirme seu agendamento</p>
+                </div>
+
+                <div className="bg-card rounded-2xl shadow-md overflow-hidden">
+                  {/* Summary items */}
+                  <div className="divide-y divide-border">
+                    <div className="p-4 flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
+                        <Scissors className="h-5 w-5" style={{ color: corPrimaria }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs text-muted-foreground">Serviço</p>
+                        <p className="font-semibold text-foreground">{selectedServico?.nome}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">{selectedServico?.duracao}min</p>
+                      </div>
+                    </div>
+
+                    {selectedProfissional && selectedProfissional.id !== "sem-preferencia" && (
+                      <div className="p-4 flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
+                          <User className="h-5 w-5" style={{ color: corPrimaria }} />
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Profissional</p>
+                          <p className="font-semibold text-foreground">{selectedProfissional.nome}</p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="p-4 flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
+                        <CalendarIcon className="h-5 w-5" style={{ color: corPrimaria }} />
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Data e Horário</p>
+                        <p className="font-semibold text-foreground">
+                          {selectedDate && format(selectedDate, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })} às {selectedSlot}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-4 flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
+                        <ClipboardList className="h-5 w-5" style={{ color: corPrimaria }} />
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Cliente</p>
+                        <p className="font-semibold text-foreground">{clienteNome}</p>
+                        <p className="text-xs text-muted-foreground">{clienteTelefone}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Valor */}
+                  <div className="p-4 border-t border-border" style={{ backgroundColor: corPrimaria + "08" }}>
+                    <div className="flex justify-between items-center">
+                      <span className="font-medium text-foreground">Total</span>
+                      <div className="text-right">
+                        {desconto > 0 && (
+                          <span className="line-through text-muted-foreground mr-2 text-sm">{formatCurrency(valorOriginal)}</span>
+                        )}
+                        <span className="text-xl font-bold" style={{ color: corPrimaria }}>{formatCurrency(valorFinal)}</span>
+                      </div>
+                    </div>
+                    {cupomAplicado && (
+                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                        <Tag className="h-3 w-3" /> Cupom {cupomAplicado.codigo} aplicado
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <Button variant="outline" onClick={() => setStep(3)} className="flex-1 rounded-xl h-11">
+                    <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
+                  </Button>
+                  <Button
+                    className="flex-1 rounded-xl h-12 text-base font-semibold"
+                    disabled={submitting}
+                    onClick={confirmar}
+                    style={{ backgroundColor: corPrimaria }}
+                  >
+                    {submitting ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                    Confirmar Agendamento
+                  </Button>
+                </div>
+              </div>
+            )}
+
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* ========== WHATSAPP FAB ========== */}
+      {whatsappNumber && (
+        <a
+          href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-110 transition-all duration-200 z-50"
+        >
+          <MessageCircle className="h-7 w-7" />
+        </a>
+      )}
     </div>
   );
 }
