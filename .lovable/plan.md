@@ -1,53 +1,55 @@
 
 
-# Bloquear/Desbloquear Usuários
+# Redesign da Página de Agendamento Público
 
-## Resumo
-Adicionar campo `bloqueado` na tabela `profiles`, com ações no painel admin para bloquear/desbloquear. Usuários bloqueados verão uma tela de conta suspensa ao fazer login e sua loja pública ficará indisponível.
-
----
-
-## 1. Migração: campo `bloqueado` em `profiles`
-
-```sql
-ALTER TABLE public.profiles ADD COLUMN bloqueado boolean NOT NULL DEFAULT false;
-ALTER TABLE public.profiles ADD COLUMN bloqueado_em timestamp with time zone;
-ALTER TABLE public.profiles ADD COLUMN motivo_bloqueio text;
-```
-
-## 2. Edge Function `admin-manage-user`
-
-Adicionar ações `block_user` e `unblock_user`:
-- `block_user`: recebe `motivo` opcional, faz `UPDATE profiles SET bloqueado = true, bloqueado_em = now(), motivo_bloqueio = motivo WHERE id = target_user_id` + registra em `admin_logs`
-- `unblock_user`: faz `UPDATE profiles SET bloqueado = false, bloqueado_em = null, motivo_bloqueio = null` + registra em `admin_logs`
-
-## 3. `AppLayout.tsx` — Tela de conta bloqueada
-
-Após buscar o perfil (já faz query em `profiles`), verificar `bloqueado`. Se `true`, renderizar tela de "Conta Suspensa" com mensagem e botão de sair, em vez do layout normal. Não redireciona para onboarding nem mostra sidebar.
-
-## 4. `AgendamentoPublico.tsx` — Loja indisponível
-
-Ao buscar `loja_publica`, também buscar `profiles.bloqueado` do prestador. Se bloqueado, mostrar mensagem "Esta loja está temporariamente indisponível" em vez do fluxo de agendamento.
-
-## 5. `AdminUsuarios.tsx` — UI de bloqueio
-
-- Adicionar coluna "Status" na tabela (Ativo/Bloqueado com badge colorido)
-- Substituir botões de disable/enable (que usam ban do auth) por botões de Bloquear/Desbloquear com AlertDialog e campo opcional de motivo
-- Buscar `bloqueado` do perfil para mostrar estado atual
-
-## 6. `AdminUsuarioDetalhes.tsx` — Status no modal
-
-Mostrar badge de "Bloqueado" com data e motivo quando aplicável.
+## Objetivo
+Replicar o layout das imagens de referência, mantendo toda a lógica existente (slots, cupons, bloqueio, etc.) mas redesenhando completamente a UI.
 
 ---
 
-## Arquivos editados
-- `supabase/functions/admin-manage-user/index.ts`
-- `src/components/AppLayout.tsx`
-- `src/pages/AgendamentoPublico.tsx`
-- `src/pages/admin/AdminUsuarios.tsx`
-- `src/components/admin/AdminUsuarioDetalhes.tsx`
+## Mudanças Visuais Principais
 
-## Arquivos novos
-- `supabase/migrations/` — adicionar campo `bloqueado`
+### 1. Header com Banner + Card do Prestador
+- Banner/capa do prestador no topo (imagem `capa_url` do perfil, ou gradiente padrão com a cor primária)
+- Card flutuante sobrepondo o banner com: logo (avatar arredondado com badge de status verde), nome do negócio, badge de categoria, botão "Ver Mais" (abre info extra)
+
+### 2. Stepper com Ícones (5 passos)
+- 5 etapas: Serviço → Profissional → Data & Hora → Seus Dados → Confirmar
+- Cada etapa com ícone (Scissors, User, CalendarIcon, ClipboardList, CheckCircle2)
+- Linha conectora entre os passos, preenchida conforme progresso
+- Labels abaixo dos ícones
+
+### 3. Cards de Serviço Redesenhados
+- Cards maiores com imagem de capa grande (aspect-ratio, rounded-2xl, object-cover)
+- Título em destaque abaixo da imagem
+- Descrição truncada (line-clamp-2)
+- Área inferior com ícone de relógio + duração e valor em destaque (cor primária, font-bold)
+- Badge "Disponível para agendamento" em verde
+- Botão "Agendar Agora — Reserve seu horário" grande com ícone de calendário
+- Link "Ver detalhes completos" abaixo do botão
+- Grid responsivo: 1 coluna mobile, 2 colunas desktop
+
+### 4. Fundo e Container
+- `bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50` no fundo
+- Container `max-w-4xl mx-auto` com padding generoso
+- Cards com `rounded-2xl shadow-xl bg-white`
+
+### 5. Botão WhatsApp Flutuante
+- Se o prestador tiver `whatsapp` no perfil, mostrar FAB verde no canto inferior direito
+
+### 6. Passo de Confirmação Separado (step 4)
+- Atual step 3 (dados do cliente) vira step 3
+- Novo step 4: resumo final + botão confirmar (tela de revisão antes de enviar)
+
+### 7. Hover e Animações
+- Cards com `hover:shadow-lg hover:scale-[1.02] transition-all duration-200`
+- Transições suaves entre passos (já existem via framer-motion)
+
+---
+
+## Arquivos Editados
+- `src/pages/AgendamentoPublico.tsx` — redesign completo da UI (sem alterar lógica de negócio)
+
+## Nenhum arquivo novo necessário
+Toda a mudança é puramente visual no mesmo componente.
 
