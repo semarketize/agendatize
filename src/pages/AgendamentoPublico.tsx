@@ -578,7 +578,8 @@ export default function AgendamentoPublico() {
                     className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                       selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
                     }`}
-                    style={selectedProfissional?.id === "sem-preferencia" ? { border               onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
+                    style={selectedProfissional?.id === "sem-preferencia" ? { borderColor: corPrimaria } : {}}
+                    onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
                       <User className="h-6 w-6 text-muted-foreground" />
@@ -597,7 +598,8 @@ export default function AgendamentoPublico() {
                         className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
-            ["--tw-ring-color" as any]   stystyle={isSelected ? { border                   onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
+                        style={isSelected ? { borderColor: corPrimaria } : {}}
+                        onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
                           <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0" />
