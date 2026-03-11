@@ -479,7 +479,7 @@ export default function AgendamentoPublico() {
       {/* ========== CONTENT ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <AnimatePresence mode="wait">
-          <motion.div key={step} variants={stepVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
+          <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
 
             {/* ===== STEP 0: SERVIÇO ===== */}
             {step === 0 && (
@@ -545,7 +545,7 @@ export default function AgendamentoPublico() {
                               setSelectedProfissional(null);
                               setSelectedDate(undefined);
                               setSelectedSlot(null);
-                              setStep(1);
+                              goToStep(1);
                             }}
                           >
                             <CalendarIcon className="h-4 w-4 mr-2" />
@@ -561,7 +561,7 @@ export default function AgendamentoPublico() {
                   <Button
                     className="w-full md:w-auto md:min-w-[200px] md:mx-auto md:flex rounded-xl"
                     style={{ backgroundColor: corPrimaria }}
-                    onClick={() => setStep(1)}
+                    onClick={() => goToStep(1)}
                   >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
@@ -626,13 +626,13 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => setStep(0)} className="flex-1 rounded-xl h-11">
+                  <Button variant="outline" onClick={() => goToStep(0)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
                     className="flex-1 rounded-xl h-11"
                     disabled={!selectedProfissional}
-                    onClick={() => setStep(2)}
+                    onClick={() => goToStep(2)}
                     style={{ backgroundColor: corPrimaria }}
                   >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
@@ -691,13 +691,13 @@ export default function AgendamentoPublico() {
                 )}
 
                 <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => setStep(1)} className="flex-1 rounded-xl h-11">
+                  <Button variant="outline" onClick={() => goToStep(1)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
                     className="flex-1 rounded-xl h-11"
                     disabled={!selectedSlot}
-                    onClick={() => setStep(3)}
+                    onClick={() => goToStep(3)}
                     style={{ backgroundColor: corPrimaria }}
                   >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
@@ -758,13 +758,13 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => setStep(2)} className="flex-1 rounded-xl h-11">
+                  <Button variant="outline" onClick={() => goToStep(2)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
                     className="flex-1 rounded-xl h-11"
                     disabled={!clienteNome.trim() || !clienteTelefone.trim()}
-                    onClick={() => setStep(4)}
+                    onClick={() => goToStep(4)}
                     style={{ backgroundColor: corPrimaria }}
                   >
                     Revisar <ChevronRight className="h-4 w-4 ml-1" />
@@ -853,7 +853,7 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => setStep(3)} className="flex-1 rounded-xl h-11">
+                  <Button variant="outline" onClick={() => goToStep(3)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
