@@ -47,7 +47,12 @@ export default function AgendamentoPublico() {
 
   const [loading, setLoading] = useState(true);
   const [loja, setLoja] = useState<LojaData | null>(null);
-  const [step, setStep] = useState(0);
+  const [step, setStepRaw] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const goToStep = (next: number) => {
+    setDirection(next > step ? 1 : -1);
+    setStepRaw(next);
+  };
   const [showInfo, setShowInfo] = useState(false);
 
   // Step 0
