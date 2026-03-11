@@ -39,7 +39,7 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/agendamento-publico" element={<AgendamentoPublico />} />
             <Route path="/agendamento-confirmado" element={<AgendamentoConfirmado />} />
