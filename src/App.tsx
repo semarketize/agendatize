@@ -17,6 +17,7 @@ import AgendamentoPublico from "./pages/AgendamentoPublico";
 import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
 import AdminLojas from "./pages/admin/AdminLojas";
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/agendamento-publico" element={<AgendamentoPublico />} />
             <Route path="/agendamento-confirmado" element={<AgendamentoConfirmado />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/agendamentos" element={<Agendamentos />} />
