@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatPhoneBR } from "@/utils/phoneMask";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
