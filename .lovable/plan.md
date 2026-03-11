@@ -1,53 +1,32 @@
 
 
-# Bloquear/Desbloquear Usuários
+# Landing Page Institucional — Rota `/`
 
-## Resumo
-Adicionar campo `bloqueado` na tabela `profiles`, com ações no painel admin para bloquear/desbloquear. Usuários bloqueados verão uma tela de conta suspensa ao fazer login e sua loja pública ficará indisponível.
+## Objetivo
+Criar uma página de vendas/institucional na rota `/` que apresente o Agendatize, seus benefícios e funcionalidades, com CTAs para cadastro e login.
 
----
+## Estrutura da Página
 
-## 1. Migração: campo `bloqueado` em `profiles`
+A landing page terá as seguintes seções, todas em um único arquivo `src/pages/LandingPage.tsx`:
 
-```sql
-ALTER TABLE public.profiles ADD COLUMN bloqueado boolean NOT NULL DEFAULT false;
-ALTER TABLE public.profiles ADD COLUMN bloqueado_em timestamp with time zone;
-ALTER TABLE public.profiles ADD COLUMN motivo_bloqueio text;
-```
+1. **Header/Navbar** — Logo + botões "Entrar" e "Criar conta" (links para `/auth`)
+2. **Hero** — Título impactante, subtítulo, CTA principal ("Comece grátis"), ilustração com gradiente
+3. **Funcionalidades** — Grid de 6 cards com ícones Lucide: agendamento online, dashboard, profissionais, cupons, loja pública, relatórios
+4. **Como funciona** — 3 passos numerados (Cadastre-se → Configure → Receba agendamentos)
+5. **CTA final** — Seção com gradiente e botão para cadastro
+6. **Footer** — Copyright, links básicos
 
-## 2. Edge Function `admin-manage-user`
+## Alterações
 
-Adicionar ações `block_user` e `unblock_user`:
-- `block_user`: recebe `motivo` opcional, faz `UPDATE profiles SET bloqueado = true, bloqueado_em = now(), motivo_bloqueio = motivo WHERE id = target_user_id` + registra em `admin_logs`
-- `unblock_user`: faz `UPDATE profiles SET bloqueado = false, bloqueado_em = null, motivo_bloqueio = null` + registra em `admin_logs`
+| Arquivo | Mudança |
+|---|---|
+| `src/pages/LandingPage.tsx` | **Novo** — Componente completo da landing |
+| `src/App.tsx` | Alterar rota `/` de redirect para `<LandingPage />` |
 
-## 3. `AppLayout.tsx` — Tela de conta bloqueada
-
-Após buscar o perfil (já faz query em `profiles`), verificar `bloqueado`. Se `true`, renderizar tela de "Conta Suspensa" com mensagem e botão de sair, em vez do layout normal. Não redireciona para onboarding nem mostra sidebar.
-
-## 4. `AgendamentoPublico.tsx` — Loja indisponível
-
-Ao buscar `loja_publica`, também buscar `profiles.bloqueado` do prestador. Se bloqueado, mostrar mensagem "Esta loja está temporariamente indisponível" em vez do fluxo de agendamento.
-
-## 5. `AdminUsuarios.tsx` — UI de bloqueio
-
-- Adicionar coluna "Status" na tabela (Ativo/Bloqueado com badge colorido)
-- Substituir botões de disable/enable (que usam ban do auth) por botões de Bloquear/Desbloquear com AlertDialog e campo opcional de motivo
-- Buscar `bloqueado` do perfil para mostrar estado atual
-
-## 6. `AdminUsuarioDetalhes.tsx` — Status no modal
-
-Mostrar badge de "Bloqueado" com data e motivo quando aplicável.
-
----
-
-## Arquivos editados
-- `supabase/functions/admin-manage-user/index.ts`
-- `src/components/AppLayout.tsx`
-- `src/pages/AgendamentoPublico.tsx`
-- `src/pages/admin/AdminUsuarios.tsx`
-- `src/components/admin/AdminUsuarioDetalhes.tsx`
-
-## Arquivos novos
-- `supabase/migrations/` — adicionar campo `bloqueado`
+## Detalhes Técnicos
+- Usa o mesmo design system (cores primary/secondary, `agendatize-bg`, cards, buttons)
+- Logo existente `logo_agendatize.png`
+- Responsivo (mobile-first com Tailwind)
+- Animações sutis com framer-motion (já instalado)
+- Se o usuário estiver logado, redireciona para `/dashboard`
 
