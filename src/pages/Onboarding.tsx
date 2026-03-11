@@ -191,7 +191,7 @@ export default function Onboarding() {
                   <>
                     <div className="space-y-2">
                       <Label>WhatsApp *</Label>
-                      <Input value={form.whatsapp} onChange={set("whatsapp")} placeholder="(11) 99999-9999" />
+                      <Input value={form.whatsapp} onChange={(e) => setForm(prev => ({ ...prev, whatsapp: formatPhoneBR(e.target.value) }))} placeholder="(11) 99999-9999" maxLength={16} />
                       <p className="text-xs text-muted-foreground">
                         Seus clientes usarão este número para confirmar agendamentos via WhatsApp.
                       </p>

@@ -145,7 +145,7 @@ export default function ProfissionalModal({ open, onOpenChange, profissional }: 
 
             <div className="grid grid-cols-2 gap-3">
               <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Telefone</Label><Input value={telefone} onChange={(e) => setTelefone(e.target.value)} /></div>
+              <div><Label>Telefone</Label><Input value={telefone} onChange={(e) => setTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} /></div>
             </div>
 
             <div>

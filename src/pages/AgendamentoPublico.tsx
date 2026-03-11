@@ -722,7 +722,7 @@ export default function AgendamentoPublico() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Telefone *</Label>
-                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" maxLength={20} className="mt-1 rounded-xl" />
+                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Email (opcional)</Label>
