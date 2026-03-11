@@ -17,6 +17,7 @@ import AgendamentoPublico from "./pages/AgendamentoPublico";
 import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
 import AdminLojas from "./pages/admin/AdminLojas";
