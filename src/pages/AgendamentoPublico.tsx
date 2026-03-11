@@ -460,9 +460,9 @@ export default function AgendamentoPublico() {
                     <Icon className="h-4 w-4" style={!isActive ? { color: "hsl(var(--muted-foreground))" } : {}} />
                   )}
                 </div>
-                <span className={`text-[10px] md:text-xs mt-1.5 font-medium transition-colors ${
+                <span className={`text-[8px] sm:text-[10px] md:text-xs mt-1.5 font-medium transition-colors ${
                   isActive ? "text-foreground" : "text-muted-foreground"
-                } hidden sm:block`}>
+                } block`}>
                   {label}
                 </span>
               </div>
