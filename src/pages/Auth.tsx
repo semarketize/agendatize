@@ -111,8 +111,63 @@ export default function Auth() {
               </form>
             </TabsContent>
           </Tabs>
+
+          {showForgot && (
+            <ForgotPasswordForm onClose={() => setShowForgot(false)} />
+          )}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function ForgotPasswordForm({ onClose }: { onClose: () => void }) {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setSent(true);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="mt-6 border-t pt-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">Recuperar senha</h3>
+        <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">✕</button>
+      </div>
+      {sent ? (
+        <p className="text-sm text-muted-foreground">
+          Enviamos um link de recuperação para <strong>{email}</strong>. Verifique sua caixa de entrada.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="space-y-2">
+            <Label htmlFor="forgot-email">Seu email</Label>
+            <Input
+              id="forgot-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="email@exemplo.com"
+            />
+          </div>
+          <Button type="submit" className="w-full" variant="outline" disabled={loading}>
+            {loading ? "Enviando..." : "Enviar link de recuperação"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

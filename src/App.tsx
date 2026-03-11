@@ -43,6 +43,7 @@ const App = () => (
             <Route path="/agendamento-publico" element={<AgendamentoPublico />} />
             <Route path="/agendamento-confirmado" element={<AgendamentoConfirmado />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/agendamentos" element={<Agendamentos />} />
