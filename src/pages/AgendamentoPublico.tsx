@@ -30,11 +30,11 @@ interface LojaData {
   ativa: boolean;
 }
 
-const stepVariants = {
-  enter: { opacity: 0, x: 40 },
+const getStepVariants = (direction: number) => ({
+  enter: { opacity: 0, x: direction > 0 ? 60 : -60 },
   center: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -40 },
-};
+  exit: { opacity: 0, x: direction > 0 ? -60 : 60 },
+});
 
 const STEP_ICONS = [Scissors, User, CalendarIcon, ClipboardList, CheckCircle2];
 const STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados", "Confirmar"];
