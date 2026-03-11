@@ -18,6 +18,7 @@ import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import Onboarding from "./pages/Onboarding";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import LandingPage from "./pages/LandingPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
 import AdminLojas from "./pages/admin/AdminLojas";
@@ -38,7 +39,7 @@ const App = () => (
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<LandingPage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/agendamento-publico" element={<AgendamentoPublico />} />
             <Route path="/agendamento-confirmado" element={<AgendamentoConfirmado />} />
