@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatPhoneBR } from "@/utils/phoneMask";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -121,7 +122,7 @@ export default function NovoAgendamentoModal({ open, onOpenChange, selectedDate 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Telefone *</Label>
-              <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" />
+              <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} />
             </div>
             <div>
               <Label>Email</Label>

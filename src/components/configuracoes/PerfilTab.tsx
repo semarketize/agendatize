@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { formatPhoneBR } from "@/utils/phoneMask";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,7 +126,7 @@ export default function PerfilTab() {
           </div>
           <div className="space-y-2">
             <Label>WhatsApp</Label>
-            <Input value={form.whatsapp} onChange={set("whatsapp")} placeholder="(11) 99999-9999" />
+            <Input value={form.whatsapp} onChange={(e) => setForm(prev => ({ ...prev, whatsapp: formatPhoneBR(e.target.value) }))} placeholder="(11) 99999-9999" maxLength={16} />
           </div>
           <div className="space-y-2">
             <Label>Instagram</Label>

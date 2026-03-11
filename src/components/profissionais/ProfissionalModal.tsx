@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from "react";
+import { formatPhoneBR } from "@/utils/phoneMask";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,7 +145,7 @@ export default function ProfissionalModal({ open, onOpenChange, profissional }: 
 
             <div className="grid grid-cols-2 gap-3">
               <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-              <div><Label>Telefone</Label><Input value={telefone} onChange={(e) => setTelefone(e.target.value)} /></div>
+              <div><Label>Telefone</Label><Input value={telefone} onChange={(e) => setTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} /></div>
             </div>
 
             <div>

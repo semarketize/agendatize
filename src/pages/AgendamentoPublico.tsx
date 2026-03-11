@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react"; // rebuild
+import { useState, useEffect, useMemo } from "react";
+import { formatPhoneBR } from "@/utils/phoneMask";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -721,7 +722,7 @@ export default function AgendamentoPublico() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Telefone *</Label>
-                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} placeholder="(11) 99999-9999" maxLength={20} className="mt-1 rounded-xl" />
+                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Email (opcional)</Label>
