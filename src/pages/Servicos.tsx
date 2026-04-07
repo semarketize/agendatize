@@ -11,12 +11,16 @@ import { formatCurrency } from "@/utils/dateUtils";
 export default function Servicos() {
   const { data: servicos = [], isLoading } = useServicos();
   const [search, setSearch] = useState("");
+  const [categoriaFiltro, setCategoriaFiltro] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [selected, setSelected] = useState<Servico | null>(null);
 
   const filtered = servicos.filter((s) =>
-    s.nome.toLowerCase().includes(search.toLowerCase())
+    s.nome.toLowerCase().includes(search.toLowerCase()) &&
+    (!categoriaFiltro || s.categoria === categoriaFiltro)
   );
+
+  const categorias = [...new Set(servicos.map(s => s.categoria).filter(Boolean))] as string[];
 
   const openNew = () => { setSelected(null); setModalOpen(true); };
   const openEdit = (s: Servico) => { setSelected(s); setModalOpen(true); };
@@ -33,6 +37,29 @@ export default function Servicos() {
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input placeholder="Buscar serviço..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+      </div>
+
+      {categorias.length >= 2 && (
+        <div className="flex flex-wrap gap-2">
+          <Badge
+            variant={!categoriaFiltro ? "default" : "outline"}
+            className="cursor-pointer px-3 py-1.5 text-sm"
+            onClick={() => setCategoriaFiltro(null)}
+          >
+            Todos
+          </Badge>
+          {categorias.map(cat => (
+            <Badge
+              key={cat}
+              variant={categoriaFiltro === cat ? "default" : "outline"}
+              className="cursor-pointer px-3 py-1.5 text-sm"
+              onClick={() => setCategoriaFiltro(categoriaFiltro === cat ? null : cat)}
+            >
+              {cat}
+            </Badge>
+          ))}
+        </div>
+      )}
       </div>
 
       {isLoading ? (
