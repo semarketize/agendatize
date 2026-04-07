@@ -250,7 +250,7 @@ export default function AgendamentoConfirmado() {
         <Button
           className="w-full hover:scale-[1.02] transition-transform"
           style={{ backgroundColor: corPrimaria }}
-          onClick={() => navigate(`/agendamento-publico?prestador=${prestadorId}`)}
+          onClick={() => navigate(state?.lojaSlug ? `/agendamento/${state.lojaSlug}` : `/agendamento-publico?prestador=${prestadorId}`)}
         >
           <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
         </Button>

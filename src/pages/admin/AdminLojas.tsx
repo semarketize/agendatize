@@ -91,7 +91,7 @@ export default function AdminLojas() {
                         <Button variant="ghost" size="sm" onClick={() => setSelectedLoja(l)}>
                           <Eye className="h-4 w-4 mr-1" /> Detalhes
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => window.open(`/agendamento-publico?prestador=${l.prestador_id}`, "_blank")}>
+                        <Button variant="ghost" size="sm" onClick={() => window.open((l as any).slug ? `/agendamento/${(l as any).slug}` : `/agendamento-publico?prestador=${l.prestador_id}`, "_blank")}>
                           <ExternalLink className="h-4 w-4 mr-1" /> Ver Loja
                         </Button>
                       </div>

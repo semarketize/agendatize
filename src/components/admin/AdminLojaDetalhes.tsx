@@ -38,7 +38,7 @@ export function AdminLojaDetalhes({ loja, onClose }: Props) {
               <p className="font-bold text-lg">{nome}</p>
               <Badge variant={loja.ativa ? "default" : "secondary"}>{loja.ativa ? "Ativa" : "Inativa"}</Badge>
             </div>
-            <Button variant="outline" size="sm" onClick={() => window.open(`/agendamento-publico?prestador=${loja.prestador_id}`, "_blank")}>
+            <Button variant="outline" size="sm" onClick={() => window.open(loja.slug ? `/agendamento/${loja.slug}` : `/agendamento-publico?prestador=${loja.prestador_id}`, "_blank")}>
               <ExternalLink className="h-4 w-4 mr-1" /> Ver Loja
             </Button>
           </div>

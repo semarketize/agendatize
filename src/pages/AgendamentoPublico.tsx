@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { formatPhoneBR } from "@/utils/phoneMask";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useParams } from "react-router-dom";
+import { getLojaBySlug } from "@/utils/lojaPublicaUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,9 +44,10 @@ const ALL_STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados"
 
 export default function AgendamentoPublico() {
   const [searchParams] = useSearchParams();
+  const { slug: routeSlug } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const prestadorId = searchParams.get("prestador");
+  const prestadorIdParam = searchParams.get("prestador");
 
   const [loading, setLoading] = useState(true);
   const [loja, setLoja] = useState<LojaData | null>(null);
@@ -150,37 +152,68 @@ export default function AgendamentoPublico() {
     }
   };
 
+  // Resolve resolvedPrestadorId from slug or query param
+  const [resolvedPrestadorId, setResolvedPrestadorId] = useState<string | null>(prestadorIdParam);
+
   useEffect(() => {
-    if (!prestadorId) return;
     (async () => {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("bloqueado")
-        .eq("id", prestadorId)
-        .maybeSingle();
-      if (profile?.bloqueado) {
-        setPrestadorBloqueado(true);
+      // If we have a slug route, look up by slug
+      if (routeSlug) {
+        const lojaData = await getLojaBySlug(routeSlug);
+        if (lojaData) {
+          setResolvedPrestadorId(lojaData.prestador_id);
+          setLoja(lojaData as any);
+          setLoading(false);
+          return;
+        }
+        setLoja(null);
         setLoading(false);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("loja_publica")
-        .select("*")
-        .eq("prestador_id", prestadorId)
-        .eq("ativa", true)
-        .maybeSingle();
-      if (error || !data) {
-        setLoja(null);
-      } else {
-        setLoja(data as any);
+      // If we have a UUID param, redirect to slug URL if available
+      if (prestadorIdParam) {
+        const { data: lojaData } = await supabase
+          .from("loja_publica")
+          .select("*")
+          .eq("prestador_id", prestadorIdParam)
+          .eq("ativa", true)
+          .maybeSingle();
+
+        if (lojaData?.slug) {
+          navigate(`/agendamento/${lojaData.slug}`, { replace: true });
+          return;
+        }
+
+        if (lojaData) {
+          setLoja(lojaData as any);
+        }
+        setResolvedPrestadorId(prestadorIdParam);
+        setLoading(false);
+        return;
       }
+
       setLoading(false);
     })();
-  }, [prestadorId]);
+  }, [routeSlug, prestadorIdParam]);
+
+  // Check if prestador is blocked
+  useEffect(() => {
+    if (!resolvedPrestadorId) return;
+    (async () => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("bloqueado")
+        .eq("id", resolvedPrestadorId)
+        .maybeSingle();
+      if (profile?.bloqueado) {
+        setPrestadorBloqueado(true);
+      }
+    })();
+  }, [resolvedPrestadorId]);
 
   useEffect(() => {
-    if (!prestadorId || !selectedDate) return;
+    if (!resolvedPrestadorId || !selectedDate) return;
     const dayStart = new Date(selectedDate);
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(selectedDate);
@@ -188,12 +221,12 @@ export default function AgendamentoPublico() {
     supabase
       .from("agendamentos")
       .select("data_hora, data_fim, profissional_id, status")
-      .eq("prestador_id", prestadorId)
+      .eq("prestador_id", resolvedPrestadorId)
       .gte("data_hora", dayStart.toISOString())
       .lte("data_hora", dayEnd.toISOString())
       .neq("status", "cancelado")
       .then(({ data }) => setFreshAgendamentos(data || []));
-  }, [prestadorId, selectedDate]);
+  }, [resolvedPrestadorId, selectedDate]);
 
   const corPrimaria = loja?.prestador_info?.cor_primaria || "#3b82f6";
 
@@ -277,7 +310,7 @@ export default function AgendamentoPublico() {
   const [availabilityMap, setAvailabilityMap] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    if (step !== 2 || !selectedServico || !horarios.length || !prestadorId) return;
+    if (step !== 2 || !selectedServico || !horarios.length || !resolvedPrestadorId) return;
     // Fetch agendamentos for next 30 days
     const from = new Date();
     from.setHours(0, 0, 0, 0);
@@ -286,7 +319,7 @@ export default function AgendamentoPublico() {
     supabase
       .from("agendamentos")
       .select("data_hora, data_fim, profissional_id, status")
-      .eq("prestador_id", prestadorId)
+      .eq("prestador_id", resolvedPrestadorId)
       .gte("data_hora", from.toISOString())
       .lte("data_hora", to.toISOString())
       .neq("status", "cancelado")
@@ -306,7 +339,7 @@ export default function AgendamentoPublico() {
         }
         setAvailabilityMap(map);
       });
-  }, [step, selectedServico, horarios, prestadorId, computeSlotsForDate]);
+  }, [step, selectedServico, horarios, resolvedPrestadorId, computeSlotsForDate]);
 
   const disabledDays = useMemo(() => {
     const activeDays = new Set(horarios.filter((h: any) => h.ativo).map((h: any) => h.dia_semana));
@@ -326,13 +359,13 @@ export default function AgendamentoPublico() {
   const valorFinal = Math.max(0, valorOriginal - desconto);
 
   const aplicarCupom = async () => {
-    if (!cupomCodigo.trim() || !prestadorId) return;
+    if (!cupomCodigo.trim() || !resolvedPrestadorId) return;
     setCupomLoading(true);
     try {
       const { data, error } = await supabase
         .from("cupons")
         .select("*")
-        .eq("prestador_id", prestadorId)
+        .eq("prestador_id", resolvedPrestadorId)
         .eq("codigo", cupomCodigo.trim().toUpperCase())
         .eq("ativo", true)
         .maybeSingle();
@@ -367,7 +400,7 @@ export default function AgendamentoPublico() {
   };
 
   const confirmar = async () => {
-    if (!clienteNome.trim() || !clienteTelefone.trim() || !selectedSlot || !selectedDate || !selectedServico || !prestadorId) {
+    if (!clienteNome.trim() || !clienteTelefone.trim() || !selectedSlot || !selectedDate || !selectedServico || !resolvedPrestadorId) {
       toast({ title: "Preencha todos os campos obrigatórios", variant: "destructive" });
       return;
     }
@@ -382,7 +415,7 @@ export default function AgendamentoPublico() {
         ? selectedProfissional.id : null;
 
       const { error } = await supabase.from("agendamentos").insert({
-        prestador_id: prestadorId,
+        prestador_id: resolvedPrestadorId,
         servico_id: selectedServico.id,
         profissional_id: profId,
         data_hora: dataHora.toISOString(),
@@ -406,7 +439,7 @@ export default function AgendamentoPublico() {
 
       // Save client data to localStorage for future visits
       try {
-        localStorage.setItem(`cliente_dados_${prestadorId}`, JSON.stringify({
+        localStorage.setItem(`cliente_dados_${resolvedPrestadorId}`, JSON.stringify({
           telefone: clienteTelefone.trim(),
           nome: clienteNome.trim(),
           email: clienteEmail.trim() || "",
@@ -421,6 +454,7 @@ export default function AgendamentoPublico() {
           valorFinal,
           desconto,
           prestadorInfo: loja?.prestador_info,
+          lojaSlug: routeSlug || null,
         },
       });
     } catch (err: any) {
@@ -439,9 +473,9 @@ export default function AgendamentoPublico() {
 
   // Load client data from localStorage when entering step 3
   useEffect(() => {
-    if (step === 3 && prestadorId) {
+    if (step === 3 && resolvedPrestadorId) {
       try {
-        const saved = localStorage.getItem(`cliente_dados_${prestadorId}`);
+        const saved = localStorage.getItem(`cliente_dados_${resolvedPrestadorId}`);
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed.telefone && !clienteTelefone) setClienteTelefone(parsed.telefone);
@@ -450,11 +484,11 @@ export default function AgendamentoPublico() {
         }
       } catch {}
     }
-  }, [step, prestadorId]);
+  }, [step, resolvedPrestadorId]);
 
   // Debounced search for client history by phone
   useEffect(() => {
-    if (step !== 3 || !prestadorId) return;
+    if (step !== 3 || !resolvedPrestadorId) return;
     const phone = clienteTelefone.replace(/\D/g, "");
     if (phone.length < 10) {
       setClienteHistorico([]);
@@ -469,7 +503,7 @@ export default function AgendamentoPublico() {
         const { data } = await supabase
           .from("agendamentos")
           .select("cliente_nome, cliente_email, data_hora, status, servico_id")
-          .eq("prestador_id", prestadorId)
+          .eq("prestador_id", resolvedPrestadorId)
           .eq("cliente_telefone", clienteTelefone)
           .order("data_hora", { ascending: false })
           .limit(3);
@@ -496,7 +530,7 @@ export default function AgendamentoPublico() {
     }, 500);
 
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [clienteTelefone, step, prestadorId]);
+  }, [clienteTelefone, step, resolvedPrestadorId]);
 
   // --- Sticky summary builder ---
   const summaryParts = useMemo(() => {

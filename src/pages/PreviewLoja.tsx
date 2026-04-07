@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { publishLojaPublica } from "@/utils/lojaPublicaUtils";
+import { publishLojaPublica, getSlugForPrestador } from "@/utils/lojaPublicaUtils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Monitor, Smartphone, ExternalLink, Copy, Check, RefreshCw, Eye } from "lucide-react";
@@ -12,8 +12,13 @@ export default function PreviewLoja() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
+  const [lojaSlug, setLojaSlug] = useState<string | null>(null);
 
-  const publicUrl = `/agendamento-publico?prestador=${user?.id}`;
+  useEffect(() => {
+    if (user?.id) getSlugForPrestador(user.id).then(setLojaSlug);
+  }, [user?.id]);
+
+  const publicUrl = lojaSlug ? `/agendamento/${lojaSlug}` : `/agendamento-publico?prestador=${user?.id}`;
   const fullPublicUrl = `${window.location.origin}${publicUrl}`;
 
   const handleCopyLink = () => {
@@ -27,7 +32,8 @@ export default function PreviewLoja() {
     if (!user?.id) return;
     setSyncing(true);
     try {
-      await publishLojaPublica(user.id);
+      const newSlug = await publishLojaPublica(user.id);
+      if (newSlug) setLojaSlug(newSlug);
       setIframeKey((k) => k + 1);
       toast.success("Loja atualizada!");
     } catch {
