@@ -851,8 +851,7 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Selecione a data e o horário desejado</p>
                 </div>
 
-                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
-                  {/* Legend */}
+                <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 border border-border/30">
                   <div className="flex items-center gap-4 mb-3 text-xs text-muted-foreground justify-center">
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" /> Muitos horários</span>
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400 inline-block" /> Poucos horários</span>
@@ -874,7 +873,11 @@ export default function AgendamentoPublico() {
                 </div>
 
                 {selectedDate && (
-                  <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 border border-border/30"
+                  >
                     <p className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                       <Clock className="h-4 w-4" style={{ color: corPrimaria }} />
                       Horários — {format(selectedDate, "dd 'de' MMMM", { locale: ptBR })}
@@ -883,23 +886,32 @@ export default function AgendamentoPublico() {
                       <p className="text-sm text-muted-foreground py-4 text-center">Nenhum horário disponível nesta data.</p>
                     ) : (
                       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                        {slots.map((slot) => (
-                          <motion.div key={slot} whileTap={{ scale: 0.93 }}>
-                            <Button
-                              variant={selectedSlot === slot ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setSelectedSlot(slot)}
-                              className="rounded-xl text-sm font-medium w-full"
-                              style={selectedSlot === slot ? { backgroundColor: corPrimaria } : {}}
+                        {slots.map((slot, idx) => {
+                          const isSlotSelected = selectedSlot === slot;
+                          return (
+                            <motion.div
+                              key={slot}
+                              initial={{ opacity: 0, scale: 0.9 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ delay: idx * 0.03 }}
+                              whileTap={{ scale: 0.93 }}
                             >
-                              {selectedSlot === slot && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                              {slot}
-                            </Button>
-                          </motion.div>
-                        ))}
+                              <Button
+                                variant={isSlotSelected ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setSelectedSlot(slot)}
+                                className={`rounded-xl text-sm font-medium w-full transition-all duration-200 ${!isSlotSelected ? "hover:shadow-md" : ""}`}
+                                style={isSlotSelected ? { backgroundColor: corPrimaria, boxShadow: `0 4px 14px -4px ${corPrimaria}60` } : {}}
+                              >
+                                {isSlotSelected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                                {slot}
+                              </Button>
+                            </motion.div>
+                          );
+                        })}
                       </div>
                     )}
-                  </div>
+                  </motion.div>
                 )}
 
                 <div className="flex gap-3 mt-6">
