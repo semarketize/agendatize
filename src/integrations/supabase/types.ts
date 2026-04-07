@@ -46,6 +46,7 @@ export type Database = {
       }
       agendamentos: {
         Row: {
+          aceite_termos: boolean | null
           cliente_email: string | null
           cliente_nome: string
           cliente_telefone: string
@@ -59,12 +60,15 @@ export type Database = {
           profissional_id: string | null
           servico_id: string
           status: Database["public"]["Enums"]["status_agendamento"] | null
+          token_avaliacao: string | null
+          token_cancelamento: string | null
           updated_at: string
           valor_desconto: number | null
           valor_final: number | null
           valor_pago: number | null
         }
         Insert: {
+          aceite_termos?: boolean | null
           cliente_email?: string | null
           cliente_nome: string
           cliente_telefone: string
@@ -78,12 +82,15 @@ export type Database = {
           profissional_id?: string | null
           servico_id: string
           status?: Database["public"]["Enums"]["status_agendamento"] | null
+          token_avaliacao?: string | null
+          token_cancelamento?: string | null
           updated_at?: string
           valor_desconto?: number | null
           valor_final?: number | null
           valor_pago?: number | null
         }
         Update: {
+          aceite_termos?: boolean | null
           cliente_email?: string | null
           cliente_nome?: string
           cliente_telefone?: string
@@ -97,6 +104,8 @@ export type Database = {
           profissional_id?: string | null
           servico_id?: string
           status?: Database["public"]["Enums"]["status_agendamento"] | null
+          token_avaliacao?: string | null
+          token_cancelamento?: string | null
           updated_at?: string
           valor_desconto?: number | null
           valor_final?: number | null
@@ -118,6 +127,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      avaliacoes: {
+        Row: {
+          agendamento_id: string
+          cliente_nome: string
+          comentario: string | null
+          created_at: string
+          id: string
+          nota: number
+          prestador_id: string
+          profissional_id: string | null
+          token: string | null
+        }
+        Insert: {
+          agendamento_id: string
+          cliente_nome: string
+          comentario?: string | null
+          created_at?: string
+          id?: string
+          nota: number
+          prestador_id: string
+          profissional_id?: string | null
+          token?: string | null
+        }
+        Update: {
+          agendamento_id?: string
+          cliente_nome?: string
+          comentario?: string | null
+          created_at?: string
+          id?: string
+          nota?: number
+          prestador_id?: string
+          profissional_id?: string | null
+          token?: string | null
+        }
+        Relationships: []
       }
       bloqueio_horario: {
         Row: {
@@ -365,7 +410,10 @@ export type Database = {
           logo_url: string | null
           motivo_bloqueio: string | null
           nome_negocio: string | null
+          politica_cancelamento: string | null
+          politica_privacidade: string | null
           telefone: string | null
+          termos_uso: string | null
           updated_at: string
           whatsapp: string | null
         }
@@ -385,7 +433,10 @@ export type Database = {
           logo_url?: string | null
           motivo_bloqueio?: string | null
           nome_negocio?: string | null
+          politica_cancelamento?: string | null
+          politica_privacidade?: string | null
           telefone?: string | null
+          termos_uso?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
@@ -405,7 +456,10 @@ export type Database = {
           logo_url?: string | null
           motivo_bloqueio?: string | null
           nome_negocio?: string | null
+          politica_cancelamento?: string | null
+          politica_privacidade?: string | null
           telefone?: string | null
+          termos_uso?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
