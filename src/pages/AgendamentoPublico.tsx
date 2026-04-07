@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/utils/dateUtils";
 import { format, addDays, addMinutes, isBefore, isAfter, isSameDay } from "date-fns";
@@ -19,7 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Clock, User, CheckCircle2, ChevronLeft, ChevronRight,
   Scissors, Calendar as CalendarIcon, Tag, MessageCircle, ClipboardList,
-  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown
+  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown, Star
 } from "lucide-react";
 
 interface LojaData {
