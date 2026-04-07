@@ -104,6 +104,17 @@ export default function PerfilTab() {
     }
   };
 
+  const removeLogo = async () => {
+    if (!user) return;
+    try {
+      await supabase.storage.from("logos").remove([`${user.id}/logo.jpg`]);
+      setForm((f) => ({ ...f, logo_url: "" }));
+      toast({ title: "Logo removida!" });
+    } catch {
+      toast({ title: "Erro ao remover logo", variant: "destructive" });
+    }
+  };
+
   const removeBanner = async () => {
     if (!user) return;
     try {
