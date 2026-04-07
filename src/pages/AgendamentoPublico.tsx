@@ -225,14 +225,11 @@ export default function AgendamentoPublico() {
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(selectedDate);
     dayEnd.setHours(23, 59, 59, 999);
-    supabase
-      .from("agendamentos")
-      .select("data_hora, data_fim, profissional_id, status")
-      .eq("prestador_id", resolvedPrestadorId)
-      .gte("data_hora", dayStart.toISOString())
-      .lte("data_hora", dayEnd.toISOString())
-      .neq("status", "cancelado")
-      .then(({ data }) => setFreshAgendamentos(data || []));
+    (supabase.rpc as any)("get_slots_for_date", {
+      p_prestador_id: resolvedPrestadorId,
+      p_date_start: dayStart.toISOString(),
+      p_date_end: dayEnd.toISOString(),
+    }).then(({ data }: any) => setFreshAgendamentos(data || []));
   }, [resolvedPrestadorId, selectedDate]);
 
   // Load reviews
