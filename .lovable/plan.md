@@ -1,30 +1,35 @@
 
 
-# Reconhecimento de Cliente por Telefone
+# Melhorias na Página de Confirmação (AgendamentoConfirmado)
 
 ## Objetivo
-Quando o cliente digitar o telefone no Step 3, o sistema busca automaticamente seus dados anteriores (nome, email) e últimos agendamentos na loja, pré-preenchendo o formulário e mostrando um histórico resumido. Os dados ficam salvos no localStorage para agilizar visitas futuras.
+Redesenhar a página com visual profissional, glassmorphism, e adicionar opção de salvar no Google Calendar.
 
-## Como funciona
+## Alterações no arquivo `src/pages/AgendamentoConfirmado.tsx`
 
-1. **localStorage**: Ao completar um agendamento, salvar `{ telefone, nome, email }` no localStorage com chave `cliente_dados_{prestadorId}`
-2. **Auto-preenchimento ao entrar no Step 3**: Se existir dados no localStorage, pré-preencher nome, telefone e email automaticamente
-3. **Busca no banco ao digitar telefone**: Quando o campo telefone tiver 15+ caracteres (formato completo), buscar na tabela `agendamentos` os últimos agendamentos daquele telefone naquele prestador — puxar nome e email do mais recente para pré-preencher
-4. **Histórico resumido**: Mostrar um card compacto "Bem-vindo de volta!" com os últimos 3 agendamentos (serviço, data, status) para dar confiança ao cliente
+### 1. Design Profissional
+- Background com padrão de dots sutil (classe `booking-bg-pattern` já existe no CSS)
+- Card de resumo com glassmorphism (`glassmorphism` class já existe)
+- Ícone de check dentro de um círculo com gradiente e glow baseado na `corPrimaria`
+- Ícones decorativos em cada linha do resumo (Scissors, User, Clock, Percent, Wallet)
+- Tipografia refinada com subtítulo mais descritivo
 
-## Alterações
+### 2. Adicionar ao Google Calendar
+- Gerar URL do Google Calendar com parâmetros: `text` (nome do serviço), `dates` (data início/fim usando duração do serviço), `details` (profissional + valor), `location` (nome da loja)
+- Botão com ícone `Calendar` que abre a URL em nova aba
+- Formato da URL: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=...&dates=...&details=...`
 
-| Arquivo | Mudança |
-|---|---|
-| `src/pages/AgendamentoPublico.tsx` | Adicionar lógica de localStorage para salvar/recuperar dados do cliente; adicionar efeito que busca agendamentos anteriores por telefone+prestador_id ao digitar; mostrar card de "cliente reconhecido" com histórico; pré-preencher campos nome/email |
+### 3. Animações Aprimoradas
+- Staggered animations com `framer-motion` em cada seção (ícone → título → card → botões)
+- Card de resumo com entrada spring
+- Cada linha do resumo com fade-in staggered (delay incremental)
+- Botões com hover scale sutil
 
-## Detalhes Técnicos
+### 4. Layout dos Botões
+- Reorganizar: Google Calendar + WhatsApp lado a lado, "Agendar outro" abaixo em full-width
+- Badge de "Confirmado" com animação pulse sutil no topo
 
-- Chave localStorage: `cliente_dados_{prestadorId}` com `JSON.stringify({ telefone, nome, email })`
-- Query no banco: `SELECT cliente_nome, cliente_email, data_hora, status, servico_id FROM agendamentos WHERE prestador_id = X AND cliente_telefone = Y ORDER BY data_hora DESC LIMIT 3`
-- Debounce de 500ms na busca por telefone para evitar queries excessivas
-- A busca é feita via Supabase client (tabela `agendamentos` já tem RLS public SELECT)
-- O join com `servicos(nome)` traz o nome do serviço para exibir no histórico
-- Ao confirmar agendamento com sucesso, atualizar localStorage com dados mais recentes
-- Card de reconhecimento com animação `framer-motion` (fade in + slide up)
+## Sem novas dependências
+- Usa `framer-motion` (já instalado), `date-fns` (já instalado), `lucide-react` (já instalado)
+- Classes CSS `glassmorphism`, `booking-bg-pattern` já existem em `index.css`
 
