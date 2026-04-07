@@ -17,7 +17,7 @@ export async function publishLojaPublica(userId: string) {
     supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase.from("servicos").select("*").eq("prestador_id", userId).eq("ativo", true),
     supabase.from("profissionais").select("*").eq("owner_id", userId).eq("ativo", true),
-    supabase.from("configuracao_horario").select("*").eq("prestador_id", userId).is("profissional_id", null),
+    supabase.from("configuracao_horario").select("*").eq("prestador_id", userId),
     supabase.from("bloqueio_horario").select("*").eq("prestador_id", userId).eq("ativo", true),
     supabase.from("agendamentos").select("*").eq("prestador_id", userId).gte("data_hora", new Date().toISOString()),
   ]);
