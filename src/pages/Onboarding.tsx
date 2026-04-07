@@ -52,7 +52,19 @@ export default function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const set = (k: keyof OnboardingData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {

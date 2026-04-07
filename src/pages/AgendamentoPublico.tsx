@@ -163,7 +163,6 @@ export default function AgendamentoPublico() {
       generated.push(`${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
     }
 
-    const agendamentosParaFiltrar = freshAgendamentos.length > 0 ? freshAgendamentos : (loja?.agendamentos || []);
     return generated.filter((slot) => {
       const slotStart = new Date(selectedDate);
       const [h, m] = slot.split(":").map(Number);
