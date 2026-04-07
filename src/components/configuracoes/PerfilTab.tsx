@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +23,9 @@ interface ProfileData {
   facebook: string;
   logo_url: string;
   banner_url: string;
+  politica_cancelamento: string;
+  termos_uso: string;
+  politica_privacidade: string;
 }
 
 const empty: ProfileData = {
@@ -34,6 +38,9 @@ const empty: ProfileData = {
   facebook: "",
   logo_url: "",
   banner_url: "",
+  politica_cancelamento: "24h",
+  termos_uso: "",
+  politica_privacidade: "",
 };
 
 export default function PerfilTab() {
@@ -51,7 +58,7 @@ export default function PerfilTab() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url")
+      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url, politica_cancelamento, termos_uso, politica_privacidade")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
@@ -197,6 +204,36 @@ export default function PerfilTab() {
           <div className="space-y-2">
             <Label>Facebook</Label>
             <Input value={form.facebook} onChange={set("facebook")} placeholder="facebook.com/meunegocio" />
+          </div>
+        </div>
+
+        {/* Política de Cancelamento */}
+        <div className="space-y-2">
+          <Label>Política de Cancelamento</Label>
+          <Select value={form.politica_cancelamento} onValueChange={(v) => setForm((f) => ({ ...f, politica_cancelamento: v }))}>
+            <SelectTrigger className="w-full md:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="2h">Até 2h antes</SelectItem>
+              <SelectItem value="6h">Até 6h antes</SelectItem>
+              <SelectItem value="12h">Até 12h antes</SelectItem>
+              <SelectItem value="24h">Até 24h antes</SelectItem>
+              <SelectItem value="48h">Até 48h antes</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Prazo mínimo para o cliente cancelar/reagendar.</p>
+        </div>
+
+        {/* LGPD */}
+        <div className="grid grid-cols-1 gap-4">
+          <div className="space-y-2">
+            <Label>Termos de Uso</Label>
+            <Textarea value={form.termos_uso} onChange={set("termos_uso")} rows={4} placeholder="Insira seus termos de uso aqui..." />
+          </div>
+          <div className="space-y-2">
+            <Label>Política de Privacidade</Label>
+            <Textarea value={form.politica_privacidade} onChange={set("politica_privacidade")} rows={4} placeholder="Insira sua política de privacidade aqui..." />
           </div>
         </div>
 

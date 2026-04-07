@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/utils/dateUtils";
 import { format, addDays, addMinutes, isBefore, isAfter, isSameDay } from "date-fns";
@@ -19,7 +20,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Clock, User, CheckCircle2, ChevronLeft, ChevronRight,
   Scissors, Calendar as CalendarIcon, Tag, MessageCircle, ClipboardList,
-  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown
+  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown, Star
 } from "lucide-react";
 
 interface LojaData {
@@ -72,6 +73,9 @@ export default function AgendamentoPublico() {
   const [cupomAplicado, setCupomAplicado] = useState<any>(null);
   const [cupomLoading, setCupomLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [aceiteTermos, setAceiteTermos] = useState(false);
+  const [avaliacoes, setAvaliacoes] = useState<any[]>([]);
+  const [mediaAvaliacoes, setMediaAvaliacoes] = useState<number>(0);
 
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
@@ -228,6 +232,23 @@ export default function AgendamentoPublico() {
       .then(({ data }) => setFreshAgendamentos(data || []));
   }, [resolvedPrestadorId, selectedDate]);
 
+  // Load reviews
+  useEffect(() => {
+    if (!resolvedPrestadorId) return;
+    supabase
+      .from("avaliacoes")
+      .select("nota, comentario, cliente_nome, created_at")
+      .eq("prestador_id", resolvedPrestadorId)
+      .order("created_at", { ascending: false })
+      .limit(10)
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setAvaliacoes(data);
+          setMediaAvaliacoes(data.reduce((sum, a) => sum + a.nota, 0) / data.length);
+        }
+      });
+  }, [resolvedPrestadorId]);
+
   const corPrimaria = loja?.prestador_info?.cor_primaria || "#3b82f6";
 
   const profissionaisFiltrados = useMemo(() => {
@@ -237,10 +258,19 @@ export default function AgendamentoPublico() {
     );
   }, [loja, selectedServico]);
 
-  const horarios = useMemo(() => {
+  const allHorarios = useMemo(() => {
     if (!loja?.configuracoes_horario_json) return [];
     try { return JSON.parse(loja.configuracoes_horario_json); } catch { return []; }
   }, [loja]);
+
+  // Use professional-specific schedules if available, fallback to general
+  const horarios = useMemo(() => {
+    if (!selectedProfissional || selectedProfissional.id === "sem-preferencia") {
+      return allHorarios.filter((h: any) => !h.profissional_id);
+    }
+    const profHorarios = allHorarios.filter((h: any) => h.profissional_id === selectedProfissional.id);
+    return profHorarios.length > 0 ? profHorarios : allHorarios.filter((h: any) => !h.profissional_id);
+  }, [allHorarios, selectedProfissional]);
 
   // Compute slots for a given date (used for both selected date and availability dots)
   const computeSlotsForDate = useCallback((date: Date, agendamentos: any[]) => {
@@ -414,7 +444,7 @@ export default function AgendamentoPublico() {
       const profId = selectedProfissional && selectedProfissional.id !== "sem-preferencia"
         ? selectedProfissional.id : null;
 
-      const { error } = await supabase.from("agendamentos").insert({
+      const { data: inserted, error } = await supabase.from("agendamentos").insert({
         prestador_id: resolvedPrestadorId,
         servico_id: selectedServico.id,
         profissional_id: profId,
@@ -427,7 +457,8 @@ export default function AgendamentoPublico() {
         valor_final: valorFinal,
         valor_desconto: desconto > 0 ? desconto : 0,
         cupom_aplicado: cupomAplicado?.codigo || null,
-      });
+        aceite_termos: aceiteTermos,
+      }).select("token_cancelamento, token_avaliacao").single();
 
       if (error) throw error;
 
@@ -455,6 +486,8 @@ export default function AgendamentoPublico() {
           desconto,
           prestadorInfo: loja?.prestador_info,
           lojaSlug: routeSlug || null,
+          tokenCancelamento: inserted?.token_cancelamento || null,
+          tokenAvaliacao: inserted?.token_avaliacao || null,
         },
       });
     } catch (err: any) {
@@ -658,6 +691,12 @@ export default function AgendamentoPublico() {
                 {prestadorInfo.endereco && (
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <MapPin className="h-3 w-3" /> {prestadorInfo.endereco}
+                  </span>
+                )}
+                {mediaAvaliacoes > 0 && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                    {mediaAvaliacoes.toFixed(1)} ({avaliacoes.length} {avaliacoes.length === 1 ? "avaliação" : "avaliações"})
                   </span>
                 )}
               </div>
@@ -1160,13 +1199,31 @@ export default function AgendamentoPublico() {
                   </Collapsible>
                 </div>
 
+                {/* LGPD Checkbox */}
+                {routeSlug && (
+                  <div className="flex items-start gap-2 mt-4">
+                    <Checkbox
+                      id="aceite-termos"
+                      checked={aceiteTermos}
+                      onCheckedChange={(v) => setAceiteTermos(!!v)}
+                      className="mt-0.5"
+                    />
+                    <label htmlFor="aceite-termos" className="text-xs text-muted-foreground leading-tight cursor-pointer">
+                      Li e aceito os{" "}
+                      <a href={`/termos/${routeSlug}`} target="_blank" rel="noopener noreferrer" className="underline font-medium" style={{ color: corPrimaria }}>
+                        Termos de Uso e Política de Privacidade
+                      </a>
+                    </label>
+                  </div>
+                )}
+
                 <div className="flex gap-3 mt-6">
                   <Button variant="outline" onClick={() => goToStep(2)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
                     className="flex-1 rounded-xl h-11"
-                    disabled={!clienteNome.trim() || !clienteTelefone.trim()}
+                    disabled={!clienteNome.trim() || !clienteTelefone.trim() || (!!routeSlug && !aceiteTermos)}
                     onClick={() => goToStep(4)}
                     style={{ backgroundColor: corPrimaria }}
                   >
