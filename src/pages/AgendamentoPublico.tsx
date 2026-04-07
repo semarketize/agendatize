@@ -664,25 +664,36 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any) => {
+                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any, idx: number) => {
                     const isSelected = selectedServico?.id === s.id;
                     return (
                       <motion.div
                         key={s.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.1, type: "spring", stiffness: 300, damping: 25 }}
+                        whileHover={{ y: -4 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
-                        className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
-                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
+                        className={`glassmorphism rounded-2xl overflow-hidden cursor-pointer transition-shadow duration-300 ${
+                          isSelected ? "shadow-2xl" : "shadow-md hover:shadow-xl"
                         }`}
-                        style={isSelected ? { borderColor: corPrimaria } : {}}
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 8px 30px -8px ${corPrimaria}40` } : {}}
                       >
                         {s.imagem_url ? (
-                          <div className="aspect-[16/9] overflow-hidden">
-                            <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover" />
+                          <div className="aspect-[16/9] overflow-hidden relative">
+                            <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </div>
                           </div>
                         ) : (
-                          <div className="aspect-[16/9] flex items-center justify-center" style={{ backgroundColor: (s.cor || corPrimaria) + "15" }}>
-                            <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.6 }} />
+                          <div className="aspect-[16/9] flex items-center justify-center relative" style={{ backgroundColor: (s.cor || corPrimaria) + "10" }}>
+                            <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.5 }} />
+                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </div>
                           </div>
                         )}
 
@@ -698,19 +709,10 @@ export default function AgendamentoPublico() {
                                 <Clock className="h-4 w-4" /> {s.duracao}min
                               </span>
                             </div>
-                            <span className="text-lg font-bold" style={{ color: corPrimaria }}>
-                              {formatCurrency(s.preco)}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-                              <CheckCircle2 className="h-3 w-3" /> Disponível para agendamento
-                            </span>
                           </div>
 
                           <Button
-                            className="w-full rounded-xl text-sm font-semibold"
+                            className="w-full rounded-xl text-sm font-semibold transition-all duration-200 hover:shadow-lg"
                             style={{ backgroundColor: corPrimaria }}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -718,7 +720,6 @@ export default function AgendamentoPublico() {
                               setSelectedProfissional(null);
                               setSelectedDate(undefined);
                               setSelectedSlot(null);
-                              // Use goNext to handle skip logic
                               setTimeout(() => {
                                 const filtered = (loja.profissionais || []).filter((p: any) =>
                                   p.ativo && p.servicos_ids?.includes(s.id)
