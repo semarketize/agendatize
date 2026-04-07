@@ -1193,13 +1193,31 @@ export default function AgendamentoPublico() {
                   </Collapsible>
                 </div>
 
+                {/* LGPD Checkbox */}
+                {routeSlug && (
+                  <div className="flex items-start gap-2 mt-4">
+                    <Checkbox
+                      id="aceite-termos"
+                      checked={aceiteTermos}
+                      onCheckedChange={(v) => setAceiteTermos(!!v)}
+                      className="mt-0.5"
+                    />
+                    <label htmlFor="aceite-termos" className="text-xs text-muted-foreground leading-tight cursor-pointer">
+                      Li e aceito os{" "}
+                      <a href={`/termos/${routeSlug}`} target="_blank" rel="noopener noreferrer" className="underline font-medium" style={{ color: corPrimaria }}>
+                        Termos de Uso e Política de Privacidade
+                      </a>
+                    </label>
+                  </div>
+                )}
+
                 <div className="flex gap-3 mt-6">
                   <Button variant="outline" onClick={() => goToStep(2)} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
                     className="flex-1 rounded-xl h-11"
-                    disabled={!clienteNome.trim() || !clienteTelefone.trim()}
+                    disabled={!clienteNome.trim() || !clienteTelefone.trim() || (!!routeSlug && !aceiteTermos)}
                     onClick={() => goToStep(4)}
                     style={{ backgroundColor: corPrimaria }}
                   >
