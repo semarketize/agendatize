@@ -40,6 +40,10 @@ export function AppLayout() {
     );
   }
 
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
   if (bloqueado) {
     return (
       <div className="min-h-screen flex items-center justify-center agendatize-bg p-4">
