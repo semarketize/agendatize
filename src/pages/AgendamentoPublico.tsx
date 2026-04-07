@@ -72,6 +72,9 @@ export default function AgendamentoPublico() {
   const [cupomAplicado, setCupomAplicado] = useState<any>(null);
   const [cupomLoading, setCupomLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [aceiteTermos, setAceiteTermos] = useState(false);
+  const [avaliacoes, setAvaliacoes] = useState<any[]>([]);
+  const [mediaAvaliacoes, setMediaAvaliacoes] = useState<number>(0);
 
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
