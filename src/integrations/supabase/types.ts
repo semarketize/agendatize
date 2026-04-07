@@ -350,6 +350,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          banner_url: string | null
           bloqueado: boolean
           bloqueado_em: string | null
           cor_primaria: string | null
@@ -369,6 +370,7 @@ export type Database = {
           whatsapp: string | null
         }
         Insert: {
+          banner_url?: string | null
           bloqueado?: boolean
           bloqueado_em?: string | null
           cor_primaria?: string | null
@@ -388,6 +390,7 @@ export type Database = {
           whatsapp?: string | null
         }
         Update: {
+          banner_url?: string | null
           bloqueado?: boolean
           bloqueado_em?: string | null
           cor_primaria?: string | null

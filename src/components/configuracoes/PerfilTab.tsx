@@ -21,6 +21,7 @@ interface ProfileData {
   instagram: string;
   facebook: string;
   logo_url: string;
+  banner_url: string;
 }
 
 const empty: ProfileData = {
@@ -32,12 +33,14 @@ const empty: ProfileData = {
   instagram: "",
   facebook: "",
   logo_url: "",
+  banner_url: "",
 };
 
 export default function PerfilTab() {
   const { user } = useAuth();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ProfileData>(empty);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,7 +51,7 @@ export default function PerfilTab() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url")
+      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
@@ -77,6 +80,23 @@ export default function PerfilTab() {
     }
   };
 
+  const handleBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    try {
+      const result = await compressImage(file, 1400, 0.8);
+      setCompression({ original: result.originalSize, compressed: result.compressedSize, percent: result.reductionPercent });
+      const path = `${user.id}/banner.jpg`;
+      const { error } = await supabase.storage.from("logos").upload(path, result.blob, { upsert: true, contentType: "image/jpeg" });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(path);
+      setForm((f) => ({ ...f, banner_url: urlData.publicUrl + "?t=" + Date.now() }));
+      toast({ title: "Banner atualizado!" });
+    } catch {
+      toast({ title: "Erro ao enviar banner", variant: "destructive" });
+    }
+  };
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
@@ -102,6 +122,30 @@ export default function PerfilTab() {
             <p className="text-xs text-muted-foreground mt-1">JPG/PNG, comprimida automaticamente</p>
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
+        </div>
+
+        {/* Banner Upload */}
+        <div className="space-y-2">
+          <Label>Banner da Loja</Label>
+          <div
+            className="relative w-full rounded-xl border-2 border-dashed border-muted-foreground/30 overflow-hidden bg-muted cursor-pointer group"
+            style={{ aspectRatio: "3/1" }}
+            onClick={() => bannerRef.current?.click()}
+          >
+            {form.banner_url ? (
+              <img src={form.banner_url} alt="Banner" className="h-full w-full object-cover" />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                <Upload className="h-8 w-8" />
+                <span className="text-sm">Clique para enviar um banner (proporção 3:1)</span>
+              </div>
+            )}
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+              <span className="text-white text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity">Alterar Banner</span>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Recomendado: 1400x470px. Será exibido no topo da página de agendamento.</p>
+          <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBanner} />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -603,16 +603,28 @@ export default function AgendamentoPublico() {
       <div className="relative">
         <div
           className="h-40 md:h-52 w-full relative overflow-hidden"
-          style={{
-            background: `linear-gradient(135deg, ${corPrimaria}cc, ${corPrimaria}88, ${corPrimaria}44)`,
-          }}
+          style={
+            prestadorInfo.banner_url
+              ? {}
+              : { background: `linear-gradient(135deg, ${corPrimaria}cc, ${corPrimaria}88, ${corPrimaria}44)` }
+          }
         >
-          {/* Decorative shapes */}
-          <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 800 400" preserveAspectRatio="none">
-            <circle cx="150" cy="80" r="120" fill="white" />
-            <circle cx="650" cy="300" r="180" fill="white" />
-            <circle cx="400" cy="-50" r="200" fill="white" />
-          </svg>
+          {prestadorInfo.banner_url ? (
+            <>
+              <img
+                src={prestadorInfo.banner_url}
+                alt="Banner"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-black/30" />
+            </>
+          ) : (
+            <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 800 400" preserveAspectRatio="none">
+              <circle cx="150" cy="80" r="120" fill="white" />
+              <circle cx="650" cy="300" r="180" fill="white" />
+              <circle cx="400" cy="-50" r="200" fill="white" />
+            </svg>
+          )}
         </div>
 
         <div className="max-w-4xl mx-auto px-4 -mt-16 relative z-10">
