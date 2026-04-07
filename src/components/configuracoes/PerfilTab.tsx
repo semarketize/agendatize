@@ -207,6 +207,36 @@ export default function PerfilTab() {
           </div>
         </div>
 
+        {/* Política de Cancelamento */}
+        <div className="space-y-2">
+          <Label>Política de Cancelamento</Label>
+          <Select value={form.politica_cancelamento} onValueChange={(v) => setForm((f) => ({ ...f, politica_cancelamento: v }))}>
+            <SelectTrigger className="w-full md:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="2h">Até 2h antes</SelectItem>
+              <SelectItem value="6h">Até 6h antes</SelectItem>
+              <SelectItem value="12h">Até 12h antes</SelectItem>
+              <SelectItem value="24h">Até 24h antes</SelectItem>
+              <SelectItem value="48h">Até 48h antes</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">Prazo mínimo para o cliente cancelar/reagendar.</p>
+        </div>
+
+        {/* LGPD */}
+        <div className="grid grid-cols-1 gap-4">
+          <div className="space-y-2">
+            <Label>Termos de Uso</Label>
+            <Textarea value={form.termos_uso} onChange={set("termos_uso")} rows={4} placeholder="Insira seus termos de uso aqui..." />
+          </div>
+          <div className="space-y-2">
+            <Label>Política de Privacidade</Label>
+            <Textarea value={form.politica_privacidade} onChange={set("politica_privacidade")} rows={4} placeholder="Insira sua política de privacidade aqui..." />
+          </div>
+        </div>
+
         <Button onClick={save} disabled={saving} className="w-full md:w-auto">
           {saving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
           Salvar Perfil
