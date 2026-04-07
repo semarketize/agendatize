@@ -64,53 +64,38 @@ export default function Auth() {
           <CardDescription>Gerencie seus agendamentos de forma inteligente</CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="login">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Entrar</TabsTrigger>
-              <TabsTrigger value="signup">Criar Conta</TabsTrigger>
-            </TabsList>
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
-                  <Input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="login-password">Senha</Label>
-                  <Input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
-                </div>
-                <Button type="submit" className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground" disabled={loading}>
-                  {loading ? "Entrando..." : "Entrar"}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setShowForgot(true)}
-                  className="w-full text-sm text-primary hover:underline mt-2"
-                >
-                  Esqueci minha senha
-                </button>
-              </form>
-            </TabsContent>
-            <TabsContent value="signup">
-              <form onSubmit={handleSignUp} className="space-y-4 mt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-name">Nome completo</Label>
-                  <Input id="signup-name" value={fullName} onChange={e => setFullName(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-email">Email</Label>
-                  <Input id="signup-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">Senha</Label>
-                  <Input id="signup-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} />
-                </div>
-                <Button type="submit" className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground" disabled={loading}>
-                  {loading ? "Criando conta..." : "Criar Conta"}
-                </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="login-email">Email</Label>
+              <Input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="login-password">Senha</Label>
+              <Input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required />
+            </div>
+            <Button type="submit" className="w-full bg-gradient-to-r from-primary to-secondary text-primary-foreground" disabled={loading}>
+              {loading ? "Entrando..." : "Entrar"}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setShowForgot(true)}
+              className="w-full text-sm text-primary hover:underline mt-2"
+            >
+              Esqueci minha senha
+            </button>
+          </form>
+
+          <div className="mt-6 border-t pt-4 text-center space-y-2">
+            <p className="text-sm text-muted-foreground">Ainda não tem uma conta?</p>
+            <a
+              href="https://wa.me/5575992794737?text=Ol%C3%A1%2C%20gostaria%20de%20criar%20uma%20conta%20no%20Agendatize!"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-medium text-green-600 hover:text-green-700 hover:underline"
+            >
+              📱 Fale conosco no WhatsApp para criar sua conta
+            </a>
+          </div>
 
           {showForgot && (
             <ForgotPasswordForm onClose={() => setShowForgot(false)} />
