@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { formatPhoneBR } from "@/utils/phoneMask";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -73,6 +73,12 @@ export default function AgendamentoPublico() {
 
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
+
+  // Client recognition
+  const [clienteHistorico, setClienteHistorico] = useState<any[]>([]);
+  const [clienteReconhecido, setClienteReconhecido] = useState(false);
+  const [buscandoCliente, setBuscandoCliente] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Determine if we should skip the professional step
   const shouldSkipProfessional = useMemo(() => {
@@ -398,6 +404,15 @@ export default function AgendamentoPublico() {
         }).eq("id", cupomAplicado.id);
       }
 
+      // Save client data to localStorage for future visits
+      try {
+        localStorage.setItem(`cliente_dados_${prestadorId}`, JSON.stringify({
+          telefone: clienteTelefone.trim(),
+          nome: clienteNome.trim(),
+          email: clienteEmail.trim() || "",
+        }));
+      } catch {}
+
       navigate("/agendamento-confirmado", {
         state: {
           servico: selectedServico,
@@ -421,6 +436,67 @@ export default function AgendamentoPublico() {
       return () => clearTimeout(timer);
     }
   }, [selectedProfissional, step]);
+
+  // Load client data from localStorage when entering step 3
+  useEffect(() => {
+    if (step === 3 && prestadorId) {
+      try {
+        const saved = localStorage.getItem(`cliente_dados_${prestadorId}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.telefone && !clienteTelefone) setClienteTelefone(parsed.telefone);
+          if (parsed.nome && !clienteNome) setClienteNome(parsed.nome);
+          if (parsed.email && !clienteEmail) setClienteEmail(parsed.email);
+        }
+      } catch {}
+    }
+  }, [step, prestadorId]);
+
+  // Debounced search for client history by phone
+  useEffect(() => {
+    if (step !== 3 || !prestadorId) return;
+    const phone = clienteTelefone.replace(/\D/g, "");
+    if (phone.length < 10) {
+      setClienteHistorico([]);
+      setClienteReconhecido(false);
+      return;
+    }
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      setBuscandoCliente(true);
+      try {
+        const { data } = await supabase
+          .from("agendamentos")
+          .select("cliente_nome, cliente_email, data_hora, status, servico_id")
+          .eq("prestador_id", prestadorId)
+          .eq("cliente_telefone", clienteTelefone)
+          .order("data_hora", { ascending: false })
+          .limit(3);
+
+        if (data && data.length > 0) {
+          setClienteReconhecido(true);
+          if (!clienteNome) setClienteNome(data[0].cliente_nome || "");
+          if (!clienteEmail && data[0].cliente_email) setClienteEmail(data[0].cliente_email);
+          
+          // Enrich with service names from loja data
+          const enriched = data.map((ag: any) => {
+            const servico = (loja?.servicos || []).find((s: any) => s.id === ag.servico_id);
+            return { ...ag, servico_nome: servico?.nome || "Serviço" };
+          });
+          setClienteHistorico(enriched);
+        } else {
+          setClienteReconhecido(false);
+          setClienteHistorico([]);
+        }
+      } catch {
+        setClienteReconhecido(false);
+      }
+      setBuscandoCliente(false);
+    }, 500);
+
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [clienteTelefone, step, prestadorId]);
 
   // --- Sticky summary builder ---
   const summaryParts = useMemo(() => {
@@ -937,6 +1013,49 @@ export default function AgendamentoPublico() {
                   <h2 className="text-xl md:text-2xl font-bold text-foreground">Seus Dados</h2>
                   <p className="text-sm text-muted-foreground mt-1">Preencha suas informações para o agendamento</p>
                 </div>
+
+                {/* Welcome back card */}
+                <AnimatePresence>
+                  {clienteReconhecido && clienteHistorico.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                      className="glassmorphism rounded-2xl p-4 border border-border/30"
+                      style={{ borderLeftWidth: 4, borderLeftColor: corPrimaria }}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="h-8 w-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: corPrimaria }}>
+                          <User className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm text-foreground">Bem-vindo de volta! 👋</p>
+                          <p className="text-xs text-muted-foreground">Encontramos seus agendamentos anteriores</p>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5 mt-3">
+                        {clienteHistorico.map((ag: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2 rounded-lg bg-muted/50">
+                            <span className="font-medium text-foreground">{ag.servico_nome}</span>
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                              <span>{format(new Date(ag.data_hora), "dd/MM/yy", { locale: ptBR })}</span>
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                {ag.status === "realizado" ? "✓ Realizado" : ag.status === "cancelado" ? "Cancelado" : ag.status === "confirmado" ? "Confirmado" : "Agendado"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {buscandoCliente && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Buscando seus dados...
+                  </div>
+                )}
 
                 <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 space-y-4 border border-border/30">
                   <div>
