@@ -33,6 +33,7 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
   const [preco, setPreco] = useState(servico?.preco?.toString() || "0");
   const [cor, setCor] = useState(servico?.cor || "#3b82f6");
   const [ativo, setAtivo] = useState(servico?.ativo ?? true);
+  const [categoria, setCategoria] = useState(servico?.categoria || "");
   const [imagemUrl, setImagemUrl] = useState(servico?.imagem_url || "");
   const [imagensAdicionais, setImagensAdicionais] = useState<string[]>(servico?.imagens_adicionais || []);
   const [uploading, setUploading] = useState(false);
@@ -122,6 +123,7 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
       nome, descricao: descricao || null, duracao: parseInt(duracao) || 30,
       preco: parseFloat(preco) || 0, cor, ativo, imagem_url: imagemUrl || null,
       imagens_adicionais: imagensAdicionais.length > 0 ? imagensAdicionais : [],
+      categoria: categoria.trim() || null,
     };
     try {
       if (isEditing) {
@@ -263,6 +265,21 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
                 if (f) handleAdditionalImageUpload(f);
                 e.target.value = "";
               }} />
+            </div>
+
+            <div>
+              <Label>Categoria</Label>
+              <Input
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value)}
+                placeholder="Ex: Cabelo, Barba, Unhas..."
+                list="categorias-sugestoes"
+              />
+              <datalist id="categorias-sugestoes">
+                {["Cabelo", "Barba", "Unhas", "Maquiagem", "Estética", "Massagem", "Depilação"].map(c => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
