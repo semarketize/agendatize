@@ -428,6 +428,67 @@ export default function AgendamentoPublico() {
     }
   }, [selectedProfissional, step]);
 
+  // Load client data from localStorage when entering step 3
+  useEffect(() => {
+    if (step === 3 && prestadorId) {
+      try {
+        const saved = localStorage.getItem(`cliente_dados_${prestadorId}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.telefone && !clienteTelefone) setClienteTelefone(parsed.telefone);
+          if (parsed.nome && !clienteNome) setClienteNome(parsed.nome);
+          if (parsed.email && !clienteEmail) setClienteEmail(parsed.email);
+        }
+      } catch {}
+    }
+  }, [step, prestadorId]);
+
+  // Debounced search for client history by phone
+  useEffect(() => {
+    if (step !== 3 || !prestadorId) return;
+    const phone = clienteTelefone.replace(/\D/g, "");
+    if (phone.length < 10) {
+      setClienteHistorico([]);
+      setClienteReconhecido(false);
+      return;
+    }
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(async () => {
+      setBuscandoCliente(true);
+      try {
+        const { data } = await supabase
+          .from("agendamentos")
+          .select("cliente_nome, cliente_email, data_hora, status, servico_id")
+          .eq("prestador_id", prestadorId)
+          .eq("cliente_telefone", clienteTelefone)
+          .order("data_hora", { ascending: false })
+          .limit(3);
+
+        if (data && data.length > 0) {
+          setClienteReconhecido(true);
+          if (!clienteNome) setClienteNome(data[0].cliente_nome || "");
+          if (!clienteEmail && data[0].cliente_email) setClienteEmail(data[0].cliente_email);
+          
+          // Enrich with service names from loja data
+          const enriched = data.map((ag: any) => {
+            const servico = (loja?.servicos || []).find((s: any) => s.id === ag.servico_id);
+            return { ...ag, servico_nome: servico?.nome || "Serviço" };
+          });
+          setClienteHistorico(enriched);
+        } else {
+          setClienteReconhecido(false);
+          setClienteHistorico([]);
+        }
+      } catch {
+        setClienteReconhecido(false);
+      }
+      setBuscandoCliente(false);
+    }, 500);
+
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [clienteTelefone, step, prestadorId]);
+
   // --- Sticky summary builder ---
   const summaryParts = useMemo(() => {
     const parts: string[] = [];
