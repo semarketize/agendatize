@@ -590,12 +590,58 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_by_token: { Args: { p_token: string }; Returns: boolean }
       generate_slug: { Args: { input_text: string }; Returns: string }
+      get_agendamento_by_cancel_token: {
+        Args: { p_token: string }
+        Returns: {
+          cliente_email: string
+          cliente_nome: string
+          cliente_telefone: string
+          data_fim: string
+          data_hora: string
+          id: string
+          observacoes: string
+          prestador_id: string
+          profissional_id: string
+          servico_id: string
+          status: Database["public"]["Enums"]["status_agendamento"]
+          valor_final: number
+        }[]
+      }
+      get_agendamento_by_eval_token: {
+        Args: { p_token: string }
+        Returns: {
+          data_hora: string
+          id: string
+          prestador_id: string
+          profissional_id: string
+          servico_id: string
+          status: Database["public"]["Enums"]["status_agendamento"]
+        }[]
+      }
+      get_slots_for_date: {
+        Args: {
+          p_date_end: string
+          p_date_start: string
+          p_prestador_id: string
+        }
+        Returns: {
+          data_fim: string
+          data_hora: string
+          profissional_id: string
+          status: Database["public"]["Enums"]["status_agendamento"]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      submit_review: {
+        Args: { p_comentario?: string; p_nota: number; p_token: string }
         Returns: boolean
       }
       sync_loja_publica: {
