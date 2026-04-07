@@ -31,7 +31,7 @@ export default function CancelarAgendamento() {
     if (!token) return;
     (async () => {
       // Use secure RPC to look up by cancel token
-      const { data: agArr } = await supabase.rpc("get_agendamento_by_cancel_token", {
+      const { data: agArr } = await (supabase.rpc as any)("get_agendamento_by_cancel_token", {
         p_token: token,
       });
 
@@ -88,7 +88,7 @@ export default function CancelarAgendamento() {
 
   const handleCancelar = async () => {
     setCancelling(true);
-    const { error: err } = await supabase.rpc("cancel_by_token", {
+    const { error: err } = await (supabase.rpc as any)("cancel_by_token", {
       p_token: token!,
     });
 

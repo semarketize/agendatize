@@ -28,7 +28,7 @@ export default function Avaliar() {
     if (!token) return;
     (async () => {
       // Use secure RPC to look up by eval token
-      const { data: agArr } = await supabase.rpc("get_agendamento_by_eval_token", {
+      const { data: agArr } = await (supabase.rpc as any)("get_agendamento_by_eval_token", {
         p_token: token,
       });
 
@@ -70,7 +70,7 @@ export default function Avaliar() {
     setSubmitting(true);
     
     // Use secure RPC that validates token before inserting
-    const { error: err } = await supabase.rpc("submit_review", {
+    const { error: err } = await (supabase.rpc as any)("submit_review", {
       p_token: token,
       p_nota: nota,
       p_comentario: comentario.trim() || null,
