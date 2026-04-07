@@ -114,11 +114,13 @@ export default function AgendamentoConfirmado() {
     );
   }
 
-  const { servico, profissional, dataHora, valorFinal, desconto, prestadorInfo } = state;
+  const { servico, profissional, dataHora, valorFinal, desconto, prestadorInfo, tokenCancelamento, tokenAvaliacao, lojaSlug: stateLojaSlug } = state;
   const corPrimaria = prestadorInfo?.cor_primaria || "#3b82f6";
   const whatsapp = prestadorInfo?.whatsapp;
   const prestadorId = prestadorInfo?.id;
   const nomeNegocio = prestadorInfo?.nome_negocio || "";
+  const cancelUrl = tokenCancelamento ? `${window.location.origin}/cancelar/${tokenCancelamento}` : null;
+  const avaliarUrl = tokenAvaliacao ? `${window.location.origin}/avaliar/${tokenAvaliacao}` : null;
 
   const dataInicio = parseISO(dataHora);
   const dataFim = addMinutes(dataInicio, servico.duracao || 60);
