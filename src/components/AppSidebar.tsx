@@ -1,4 +1,4 @@
-import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield } from "lucide-react";
+import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -27,7 +27,8 @@ const menuItems = [
 { title: "Serviços", url: "/servicos", icon: Briefcase },
 { title: "Profissionais", url: "/profissionais", icon: Users },
 { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
-{ title: "Configurações", url: "/configuracoes", icon: Settings }];
+{ title: "Configurações", url: "/configuracoes", icon: Settings },
+{ title: "Preview Loja", url: "/preview-loja", icon: Eye }];
 
 
 export function AppSidebar() {

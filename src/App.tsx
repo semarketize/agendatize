@@ -13,6 +13,7 @@ import Servicos from "./pages/Servicos";
 import Profissionais from "./pages/Profissionais";
 import Relatorios from "./pages/Relatorios";
 import Configuracoes from "./pages/Configuracoes";
+import PreviewLoja from "./pages/PreviewLoja";
 import AgendamentoPublico from "./pages/AgendamentoPublico";
 import AgendamentoConfirmado from "./pages/AgendamentoConfirmado";
 import Onboarding from "./pages/Onboarding";
@@ -52,6 +53,7 @@ const App = () => (
               <Route path="/profissionais" element={<Profissionais />} />
               <Route path="/relatorios" element={<Relatorios />} />
               <Route path="/configuracoes" element={<Configuracoes />} />
+              <Route path="/preview-loja" element={<PreviewLoja />} />
             </Route>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminDashboard />} />
