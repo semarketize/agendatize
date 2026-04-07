@@ -1,12 +1,12 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/utils/dateUtils";
-import { format, parseISO } from "date-fns";
+import { format, parseISO, addMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
-import { CheckCircle2, CalendarPlus } from "lucide-react";
+import { CheckCircle2, CalendarPlus, Calendar, Scissors, User, Clock, Percent, Wallet } from "lucide-react";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -14,7 +14,6 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// Confetti particle component
 function ConfettiCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -50,7 +49,7 @@ function ConfettiCanvas() {
     }
 
     let frame = 0;
-    const maxFrames = 180; // ~3 seconds at 60fps
+    const maxFrames = 180;
 
     const animate = () => {
       frame++;
@@ -58,7 +57,7 @@ function ConfettiCanvas() {
 
       for (const p of particles) {
         p.x += p.vx;
-        p.vy += 0.05; // gravity
+        p.vy += 0.05;
         p.y += p.vy;
         p.rot += p.vr;
         if (frame > maxFrames - 60) {
@@ -98,6 +97,10 @@ function ConfettiCanvas() {
   );
 }
 
+function formatGCalDate(date: Date) {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
 export default function AgendamentoConfirmado() {
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -115,8 +118,18 @@ export default function AgendamentoConfirmado() {
   const corPrimaria = prestadorInfo?.cor_primaria || "#3b82f6";
   const whatsapp = prestadorInfo?.whatsapp;
   const prestadorId = prestadorInfo?.id;
+  const nomeNegocio = prestadorInfo?.nome_negocio || "";
 
-  const dataFormatada = format(parseISO(dataHora), "dd 'de' MMMM 'às' HH:mm", { locale: ptBR });
+  const dataInicio = parseISO(dataHora);
+  const dataFim = addMinutes(dataInicio, servico.duracao || 60);
+  const dataFormatada = format(dataInicio, "dd 'de' MMMM 'às' HH:mm", { locale: ptBR });
+
+  const detalhes = [
+    profissional ? `Profissional: ${profissional.nome}` : "",
+    `Valor: ${formatCurrency(valorFinal)}`,
+  ].filter(Boolean).join("\n");
+
+  const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(servico.nome)}&dates=${formatGCalDate(dataInicio)}/${formatGCalDate(dataFim)}&details=${encodeURIComponent(detalhes)}&location=${encodeURIComponent(nomeNegocio)}`;
 
   const whatsappUrl = whatsapp
     ? `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
@@ -124,73 +137,123 @@ export default function AgendamentoConfirmado() {
       )}`
     : null;
 
+  const summaryRows = [
+    { icon: Scissors, label: "Serviço", value: servico.nome },
+    profissional ? { icon: User, label: "Profissional", value: profissional.nome } : null,
+    { icon: Clock, label: "Data/Hora", value: dataFormatada },
+    desconto > 0 ? { icon: Percent, label: "Desconto", value: `-${formatCurrency(desconto)}`, destructive: true } : null,
+    { icon: Wallet, label: "Valor", value: formatCurrency(valorFinal), highlight: true },
+  ].filter(Boolean) as { icon: any; label: string; value: string; destructive?: boolean; highlight?: boolean }[];
+
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-background booking-bg-pattern flex flex-col items-center justify-center p-6">
       <ConfettiCanvas />
 
+      {/* Badge */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+      >
+        <Badge className="mb-4 animate-pulse-ring text-xs px-3 py-1" style={{ backgroundColor: corPrimaria, color: "#fff", border: "none" }}>
+          ✓ Confirmado
+        </Badge>
+      </motion.div>
+
+      {/* Check icon */}
       <motion.div
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, damping: 15 }}
-        className="mb-6"
+        transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
+        className="mb-5 relative"
       >
-        <CheckCircle2 className="h-20 w-20" style={{ color: corPrimaria }} />
+        <div
+          className="rounded-full p-4"
+          style={{
+            background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}dd)`,
+            boxShadow: `0 0 40px ${corPrimaria}40`,
+          }}
+        >
+          <CheckCircle2 className="h-14 w-14 text-white" />
+        </div>
       </motion.div>
 
+      {/* Title */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="w-full max-w-md space-y-4 text-center"
+        transition={{ delay: 0.4 }}
+        className="text-center mb-5"
       >
         <h1 className="text-2xl font-bold text-foreground">Agendamento Confirmado!</h1>
-        <p className="text-muted-foreground">Seu horário foi reservado com sucesso.</p>
+        <p className="text-muted-foreground mt-1 text-sm">Seu horário foi reservado com sucesso. Confira os detalhes abaixo.</p>
+      </motion.div>
 
-        <Card>
-          <CardContent className="p-5 space-y-3 text-sm text-left">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Serviço</span>
-              <span className="font-medium text-foreground">{servico.nome}</span>
-            </div>
-            {profissional && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Profissional</span>
-                <span className="font-medium text-foreground">{profissional.nome}</span>
+      {/* Summary card */}
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 150, damping: 20, delay: 0.55 }}
+        className="w-full max-w-md glassmorphism rounded-2xl p-5 space-y-0 mb-5"
+      >
+        {summaryRows.map((row, i) => {
+          const Icon = row.icon;
+          const isLast = row.highlight;
+          return (
+            <motion.div
+              key={row.label}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.65 + i * 0.08 }}
+              className={`flex items-center justify-between py-3 ${!isLast && i < summaryRows.length - 1 ? "border-b border-border/50" : ""} ${isLast ? "pt-3 mt-1" : ""}`}
+            >
+              <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                <Icon className="h-4 w-4" style={isLast ? { color: corPrimaria } : undefined} />
+                <span>{row.label}</span>
               </div>
-            )}
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Data/Hora</span>
-              <span className="font-medium text-foreground">{dataFormatada}</span>
-            </div>
-            {desconto > 0 && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Desconto</span>
-                <span className="font-medium text-destructive">-{formatCurrency(desconto)}</span>
-              </div>
-            )}
-            <div className="border-t pt-2 flex justify-between">
-              <span className="font-semibold text-foreground">Valor</span>
-              <span className="font-bold" style={{ color: corPrimaria }}>{formatCurrency(valorFinal)}</span>
-            </div>
-          </CardContent>
-        </Card>
+              <span
+                className={`font-medium text-sm ${row.destructive ? "text-destructive" : ""}`}
+                style={isLast ? { color: corPrimaria, fontWeight: 700, fontSize: "1rem" } : undefined}
+              >
+                {row.value}
+              </span>
+            </motion.div>
+          );
+        })}
+      </motion.div>
 
-        <div className="flex flex-col gap-2">
-          {whatsappUrl && (
-            <Button asChild className="w-full text-white" style={{ backgroundColor: "#25D366" }}>
+      {/* Buttons */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.9 }}
+        className="w-full max-w-md space-y-2"
+      >
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild variant="outline" className="w-full hover:scale-[1.02] transition-transform">
+            <a href={googleCalendarUrl} target="_blank" rel="noopener noreferrer">
+              <Calendar className="h-4 w-4 mr-2" /> Salvar no Calendário
+            </a>
+          </Button>
+
+          {whatsappUrl ? (
+            <Button asChild className="w-full text-white hover:scale-[1.02] transition-transform" style={{ backgroundColor: "#25D366" }}>
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon className="h-5 w-5 mr-2" /> Confirmar Agendamento no WhatsApp
+                <WhatsAppIcon className="h-5 w-5 mr-2" /> WhatsApp
               </a>
             </Button>
+          ) : (
+            <div />
           )}
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => navigate(`/agendamento-publico?prestador=${prestadorId}`)}
-          >
-            <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
-          </Button>
         </div>
+
+        <Button
+          className="w-full hover:scale-[1.02] transition-transform"
+          style={{ backgroundColor: corPrimaria }}
+          onClick={() => navigate(`/agendamento-publico?prestador=${prestadorId}`)}
+        >
+          <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
+        </Button>
       </motion.div>
     </div>
   );
