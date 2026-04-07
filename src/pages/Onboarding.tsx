@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { Navigate } from "react-router-dom";
 import { formatPhoneBR } from "@/utils/phoneMask";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
