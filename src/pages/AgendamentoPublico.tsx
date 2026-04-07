@@ -516,50 +516,13 @@ export default function AgendamentoPublico() {
     }
   }, [step, resolvedPrestadorId]);
 
-  // Debounced search for client history by phone
+  // Client recognition is limited to localStorage on the public page to avoid exposing appointment data
   useEffect(() => {
-    if (step !== 3 || !resolvedPrestadorId) return;
-    const phone = clienteTelefone.replace(/\D/g, "");
-    if (phone.length < 10) {
-      setClienteHistorico([]);
-      setClienteReconhecido(false);
-      return;
-    }
-
+    if (step !== 3) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(async () => {
-      setBuscandoCliente(true);
-      try {
-        const { data } = await supabase
-          .from("agendamentos")
-          .select("cliente_nome, cliente_email, data_hora, status, servico_id")
-          .eq("prestador_id", resolvedPrestadorId)
-          .eq("cliente_telefone", clienteTelefone)
-          .order("data_hora", { ascending: false })
-          .limit(3);
-
-        if (data && data.length > 0) {
-          setClienteReconhecido(true);
-          if (!clienteNome) setClienteNome(data[0].cliente_nome || "");
-          if (!clienteEmail && data[0].cliente_email) setClienteEmail(data[0].cliente_email);
-          
-          // Enrich with service names from loja data
-          const enriched = data.map((ag: any) => {
-            const servico = (loja?.servicos || []).find((s: any) => s.id === ag.servico_id);
-            return { ...ag, servico_nome: servico?.nome || "Serviço" };
-          });
-          setClienteHistorico(enriched);
-        } else {
-          setClienteReconhecido(false);
-          setClienteHistorico([]);
-        }
-      } catch {
-        setClienteReconhecido(false);
-      }
-      setBuscandoCliente(false);
-    }, 500);
-
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    setBuscandoCliente(false);
+    setClienteReconhecido(false);
+    setClienteHistorico([]);
   }, [clienteTelefone, step, resolvedPrestadorId]);
 
   // --- Sticky summary builder ---

@@ -13,13 +13,12 @@ export function generateSlug(name: string | null | undefined): string {
 }
 
 export async function publishLojaPublica(userId: string) {
-  const [profileRes, servicosRes, profRes, horariosRes, bloqueiosRes, agendRes] = await Promise.all([
+  const [profileRes, servicosRes, profRes, horariosRes, bloqueiosRes] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     supabase.from("servicos").select("*").eq("prestador_id", userId).eq("ativo", true),
     supabase.from("profissionais").select("*").eq("owner_id", userId).eq("ativo", true),
     supabase.from("configuracao_horario").select("*").eq("prestador_id", userId),
     supabase.from("bloqueio_horario").select("*").eq("prestador_id", userId).eq("ativo", true),
-    supabase.from("agendamentos").select("*").eq("prestador_id", userId).gte("data_hora", new Date().toISOString()),
   ]);
 
   if (profileRes.error) throw profileRes.error;
@@ -59,7 +58,7 @@ export async function publishLojaPublica(userId: string) {
     profissionais: (profRes.data || []) as any,
     configuracoes_horario_json: JSON.stringify(horariosRes.data || []),
     bloqueios_horario: (bloqueiosRes.data || []) as any,
-    agendamentos: (agendRes.data || []) as any,
+    agendamentos: [],
     ativa: true,
     slug,
     updated_at: new Date().toISOString(),
