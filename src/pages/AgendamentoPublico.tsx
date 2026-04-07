@@ -163,14 +163,13 @@ export default function AgendamentoPublico() {
       generated.push(`${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`);
     }
 
-    const agendamentosParaFiltrar = freshAgendamentos.length > 0 ? freshAgendamentos : (loja?.agendamentos || []);
     return generated.filter((slot) => {
       const slotStart = new Date(selectedDate);
       const [h, m] = slot.split(":").map(Number);
       slotStart.setHours(h, m, 0, 0);
       const slotEnd = addMinutes(slotStart, duracao);
 
-      for (const ag of agendamentosParaFiltrar) {
+      for (const ag of freshAgendamentos) {
         if (ag.status === "cancelado") continue;
         if (selectedProfissional && selectedProfissional.id !== "sem-preferencia" && ag.profissional_id && ag.profissional_id !== selectedProfissional.id) continue;
 
