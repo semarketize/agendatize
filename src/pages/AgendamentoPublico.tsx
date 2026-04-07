@@ -599,11 +599,11 @@ export default function AgendamentoPublico() {
       {/* ========== STEPPER ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-8 pb-2">
         <div className="flex items-center justify-between relative">
-          <div className="absolute top-5 left-0 right-0 h-0.5 bg-border mx-8 md:mx-12" />
+          <div className="absolute top-5 left-0 right-0 h-0.5 bg-border/50 mx-8 md:mx-12" />
           <div
-            className="absolute top-5 left-0 h-0.5 mx-8 md:mx-12 transition-all duration-500"
+            className="absolute top-5 left-0 h-1 mx-8 md:mx-12 transition-all duration-700 rounded-full"
             style={{
-              backgroundColor: corPrimaria,
+              background: `linear-gradient(90deg, ${corPrimaria}, ${corPrimaria}99)`,
               width: `${(logicalStepIndex / (activeSteps.total - 1)) * 100}%`,
               maxWidth: "calc(100% - 4rem)",
             }}
@@ -615,22 +615,27 @@ export default function AgendamentoPublico() {
             const isCurrent = i === logicalStepIndex;
             return (
               <div key={i} className="flex flex-col items-center relative z-10 flex-1">
-                <div
-                  className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm ${
+                <motion.div
+                  className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     isCurrent
-                      ? "scale-110 shadow-md"
+                      ? "scale-110 shadow-lg animate-pulse-ring"
                       : isActive
-                        ? ""
-                        : "bg-card border-2 border-border"
+                        ? "shadow-md"
+                        : "bg-card border-2 border-border shadow-sm"
                   }`}
-                  style={isActive ? { backgroundColor: corPrimaria, color: "white" } : {}}
+                  style={{
+                    ...(isActive ? { backgroundColor: corPrimaria, color: "white" } : {}),
+                    ...(isCurrent ? { "--pulse-color": corPrimaria + "50" } as any : {}),
+                  }}
                 >
                   {i < logicalStepIndex ? (
-                    <CheckCircle2 className="h-5 w-5" />
+                    <motion.div initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
+                      <CheckCircle2 className="h-5 w-5" />
+                    </motion.div>
                   ) : (
                     <Icon className="h-4 w-4" style={!isActive ? { color: "hsl(var(--muted-foreground))" } : {}} />
                   )}
-                </div>
+                </motion.div>
                 <span className={`text-[8px] sm:text-[10px] md:text-xs mt-1.5 font-medium transition-colors ${
                   isActive ? "text-foreground" : "text-muted-foreground"
                 } block`}>
@@ -640,7 +645,6 @@ export default function AgendamentoPublico() {
             );
           })}
         </div>
-        {/* Step counter */}
         <p className="text-center text-xs text-muted-foreground mt-3">
           Etapa {logicalStepIndex + 1} de {activeSteps.total}
         </p>
