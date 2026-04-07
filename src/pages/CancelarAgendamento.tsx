@@ -30,13 +30,12 @@ export default function CancelarAgendamento() {
   useEffect(() => {
     if (!token) return;
     (async () => {
-      // Find agendamento by token
-      const { data: ag } = await supabase
-        .from("agendamentos")
-        .select("*")
-        .eq("token_cancelamento", token)
-        .maybeSingle();
+      // Use secure RPC to look up by cancel token
+      const { data: agArr } = await (supabase.rpc as any)("get_agendamento_by_cancel_token", {
+        p_token: token,
+      });
 
+      const ag = agArr?.[0];
       if (!ag) {
         setError("Agendamento não encontrado ou link inválido.");
         setLoading(false);
@@ -89,10 +88,9 @@ export default function CancelarAgendamento() {
 
   const handleCancelar = async () => {
     setCancelling(true);
-    const { error: err } = await supabase
-      .from("agendamentos")
-      .update({ status: "cancelado" })
-      .eq("token_cancelamento", token);
+    const { error: err } = await (supabase.rpc as any)("cancel_by_token", {
+      p_token: token!,
+    });
 
     if (err) {
       setError("Erro ao cancelar. Tente novamente.");

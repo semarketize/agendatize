@@ -27,14 +27,14 @@ export default function Avaliar() {
   useEffect(() => {
     if (!token) return;
     (async () => {
-      const { data: ag } = await supabase
-        .from("agendamentos")
-        .select("*")
-        .eq("token_avaliacao", token)
-        .maybeSingle();
+      // Use secure RPC to look up by eval token
+      const { data: agArr } = await (supabase.rpc as any)("get_agendamento_by_eval_token", {
+        p_token: token,
+      });
 
+      const ag = agArr?.[0];
       if (!ag) {
-        setError("Agendamento não encontrado.");
+        setError("Agendamento não encontrado ou link já utilizado.");
         setLoading(false);
         return;
       }
@@ -66,18 +66,22 @@ export default function Avaliar() {
   }, [token]);
 
   const handleSubmit = async () => {
-    if (!nota || !agendamento) return;
+    if (!nota || !agendamento || !token) return;
     setSubmitting(true);
-    const { error: err } = await supabase.from("avaliacoes").insert({
-      agendamento_id: agendamento.id,
-      prestador_id: agendamento.prestador_id,
-      profissional_id: agendamento.profissional_id,
-      cliente_nome: agendamento.cliente_nome,
-      nota,
-      comentario: comentario.trim() || null,
+    
+    // Use secure RPC that validates token before inserting
+    const { error: err } = await (supabase.rpc as any)("submit_review", {
+      p_token: token,
+      p_nota: nota,
+      p_comentario: comentario.trim() || null,
     });
+
     if (err) {
-      setError("Erro ao enviar avaliação.");
+      if (err.message?.includes("already submitted")) {
+        setAlreadyReviewed(true);
+      } else {
+        setError("Erro ao enviar avaliação.");
+      }
     } else {
       setSubmitted(true);
     }
@@ -128,7 +132,6 @@ export default function Avaliar() {
           <CardTitle>Avalie seu atendimento</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
-          {/* Service info */}
           {servico && (
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2">
@@ -148,7 +151,6 @@ export default function Avaliar() {
             </div>
           )}
 
-          {/* Star rating */}
           <div className="text-center space-y-2">
             <p className="text-sm font-medium text-foreground">Qual sua nota?</p>
             <div className="flex justify-center gap-1">
@@ -177,7 +179,6 @@ export default function Avaliar() {
             )}
           </div>
 
-          {/* Comment */}
           <div>
             <Textarea
               value={comentario}
