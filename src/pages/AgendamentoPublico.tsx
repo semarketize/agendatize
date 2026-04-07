@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { formatPhoneBR } from "@/utils/phoneMask";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/utils/dateUtils";
 import { format, addDays, addMinutes, isBefore, isAfter, isSameDay } from "date-fns";
@@ -17,7 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Clock, User, CheckCircle2, ChevronLeft, ChevronRight,
   Scissors, Calendar as CalendarIcon, Tag, MessageCircle, ClipboardList,
-  MapPin, Phone, Mail, Info, ExternalLink
+  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown
 } from "lucide-react";
 
 interface LojaData {
@@ -37,8 +38,8 @@ const getStepVariants = (direction: number) => ({
   exit: { opacity: 0, x: direction > 0 ? -60 : 60 },
 });
 
-const STEP_ICONS = [Scissors, User, CalendarIcon, ClipboardList, CheckCircle2];
-const STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados", "Confirmar"];
+const ALL_STEP_ICONS = [Scissors, User, CalendarIcon, ClipboardList, CheckCircle2];
+const ALL_STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados", "Confirmar"];
 
 export default function AgendamentoPublico() {
   const [searchParams] = useSearchParams();
@@ -50,11 +51,8 @@ export default function AgendamentoPublico() {
   const [loja, setLoja] = useState<LojaData | null>(null);
   const [step, setStepRaw] = useState(0);
   const [direction, setDirection] = useState(1);
-  const goToStep = (next: number) => {
-    setDirection(next > step ? 1 : -1);
-    setStepRaw(next);
-  };
   const [showInfo, setShowInfo] = useState(false);
+  const [moreOptionsOpen, setMoreOptionsOpen] = useState(false);
 
   // Step 0
   const [selectedServico, setSelectedServico] = useState<any>(null);
@@ -75,6 +73,76 @@ export default function AgendamentoPublico() {
 
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
+
+  // Determine if we should skip the professional step
+  const shouldSkipProfessional = useMemo(() => {
+    if (!loja || !selectedServico) return false;
+    const filtered = (loja.profissionais || []).filter((p: any) =>
+      p.ativo && p.servicos_ids?.includes(selectedServico.id)
+    );
+    return filtered.length <= 1;
+  }, [loja, selectedServico]);
+
+  // Dynamic steps based on whether professional step is skipped
+  const activeSteps = useMemo(() => {
+    if (shouldSkipProfessional) {
+      return {
+        icons: [ALL_STEP_ICONS[0], ALL_STEP_ICONS[2], ALL_STEP_ICONS[3], ALL_STEP_ICONS[4]],
+        labels: [ALL_STEP_LABELS[0], ALL_STEP_LABELS[2], ALL_STEP_LABELS[3], ALL_STEP_LABELS[4]],
+        total: 4,
+      };
+    }
+    return {
+      icons: ALL_STEP_ICONS,
+      labels: ALL_STEP_LABELS,
+      total: 5,
+    };
+  }, [shouldSkipProfessional]);
+
+  // Map logical step to actual step index
+  const mapStep = useCallback((logicalStep: number) => {
+    if (!shouldSkipProfessional) return logicalStep;
+    // When skipping prof: logical 0=serviço, 1=data/hora, 2=dados, 3=confirmar
+    // Maps to actual: 0, 2, 3, 4
+    const map = [0, 2, 3, 4];
+    return map[logicalStep] ?? logicalStep;
+  }, [shouldSkipProfessional]);
+
+  const unmapStep = useCallback((actualStep: number) => {
+    if (!shouldSkipProfessional) return actualStep;
+    const map: Record<number, number> = { 0: 0, 2: 1, 3: 2, 4: 3 };
+    return map[actualStep] ?? actualStep;
+  }, [shouldSkipProfessional]);
+
+  const goToStep = (next: number) => {
+    setDirection(next > step ? 1 : -1);
+    setStepRaw(next);
+  };
+
+  const goNext = () => {
+    if (shouldSkipProfessional && step === 0) {
+      // Auto-select the single professional or none
+      const filtered = (loja?.profissionais || []).filter((p: any) =>
+        p.ativo && p.servicos_ids?.includes(selectedServico?.id)
+      );
+      if (filtered.length === 1) {
+        setSelectedProfissional(filtered[0]);
+      } else {
+        setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" });
+      }
+      goToStep(2); // skip to date/time
+    } else {
+      goToStep(step + 1);
+    }
+  };
+
+  const goPrev = () => {
+    if (shouldSkipProfessional && step === 2) {
+      goToStep(0); // skip back over professional
+    } else {
+      goToStep(step - 1);
+    }
+  };
 
   useEffect(() => {
     if (!prestadorId) return;
@@ -135,9 +203,10 @@ export default function AgendamentoPublico() {
     try { return JSON.parse(loja.configuracoes_horario_json); } catch { return []; }
   }, [loja]);
 
-  const slots = useMemo(() => {
-    if (!selectedDate || !selectedServico || !horarios.length) return [];
-    const dayOfWeek = selectedDate.getDay();
+  // Compute slots for a given date (used for both selected date and availability dots)
+  const computeSlotsForDate = useCallback((date: Date, agendamentos: any[]) => {
+    if (!selectedServico || !horarios.length) return [];
+    const dayOfWeek = date.getDay();
     const config = horarios.find((h: any) => h.dia_semana === dayOfWeek && h.ativo);
     if (!config) return [];
 
@@ -164,12 +233,12 @@ export default function AgendamentoPublico() {
     }
 
     return generated.filter((slot) => {
-      const slotStart = new Date(selectedDate);
+      const slotStart = new Date(date);
       const [h, m] = slot.split(":").map(Number);
       slotStart.setHours(h, m, 0, 0);
       const slotEnd = addMinutes(slotStart, duracao);
 
-      for (const ag of freshAgendamentos) {
+      for (const ag of agendamentos) {
         if (ag.status === "cancelado") continue;
         if (selectedProfissional && selectedProfissional.id !== "sem-preferencia" && ag.profissional_id && ag.profissional_id !== selectedProfissional.id) continue;
 
@@ -187,11 +256,51 @@ export default function AgendamentoPublico() {
         if (isBefore(slotStart, blEnd) && isAfter(slotEnd, blStart)) return false;
       }
 
-      if (isSameDay(selectedDate, new Date()) && isBefore(slotStart, new Date())) return false;
+      if (isSameDay(date, new Date()) && isBefore(slotStart, new Date())) return false;
 
       return true;
     });
-  }, [selectedDate, selectedServico, horarios, freshAgendamentos, loja, selectedProfissional]);
+  }, [selectedServico, horarios, loja, selectedProfissional]);
+
+  const slots = useMemo(() => {
+    if (!selectedDate) return [];
+    return computeSlotsForDate(selectedDate, freshAgendamentos);
+  }, [selectedDate, computeSlotsForDate, freshAgendamentos]);
+
+  // Availability dots: pre-compute for next 30 days using snapshot agendamentos
+  const [availabilityMap, setAvailabilityMap] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    if (step !== 2 || !selectedServico || !horarios.length || !prestadorId) return;
+    // Fetch agendamentos for next 30 days
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = addDays(from, 30);
+    
+    supabase
+      .from("agendamentos")
+      .select("data_hora, data_fim, profissional_id, status")
+      .eq("prestador_id", prestadorId)
+      .gte("data_hora", from.toISOString())
+      .lte("data_hora", to.toISOString())
+      .neq("status", "cancelado")
+      .then(({ data }) => {
+        const allAg = data || [];
+        const map: Record<string, number> = {};
+        for (let i = 0; i <= 30; i++) {
+          const d = addDays(new Date(), i);
+          d.setHours(0, 0, 0, 0);
+          const dayKey = format(d, "yyyy-MM-dd");
+          const dayAg = allAg.filter((a: any) => {
+            const agDate = new Date(a.data_hora);
+            return isSameDay(agDate, d);
+          });
+          const slotsCount = computeSlotsForDate(d, dayAg).length;
+          map[dayKey] = slotsCount;
+        }
+        setAvailabilityMap(map);
+      });
+  }, [step, selectedServico, horarios, prestadorId, computeSlotsForDate]);
 
   const disabledDays = useMemo(() => {
     const activeDays = new Set(horarios.filter((h: any) => h.ativo).map((h: any) => h.dia_semana));
@@ -305,6 +414,28 @@ export default function AgendamentoPublico() {
     setSubmitting(false);
   };
 
+  // Auto-advance when professional is selected
+  useEffect(() => {
+    if (step === 1 && selectedProfissional) {
+      const timer = setTimeout(() => goToStep(2), 400);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedProfissional, step]);
+
+  // --- Sticky summary builder ---
+  const summaryParts = useMemo(() => {
+    const parts: string[] = [];
+    if (selectedServico) parts.push(selectedServico.nome);
+    if (selectedProfissional && selectedProfissional.id !== "sem-preferencia") parts.push(selectedProfissional.nome);
+    if (selectedDate) parts.push(format(selectedDate, "dd MMM", { locale: ptBR }));
+    if (selectedSlot) parts.push(selectedSlot);
+    if (selectedServico) parts.push(formatCurrency(valorFinal));
+    return parts;
+  }, [selectedServico, selectedProfissional, selectedDate, selectedSlot, valorFinal]);
+
+  // Current logical step index for display
+  const logicalStepIndex = unmapStep(step);
+
   // --- LOADING / ERROR STATES ---
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
@@ -338,11 +469,28 @@ export default function AgendamentoPublico() {
   const prestadorInfo = loja.prestador_info || {};
   const whatsappNumber = prestadorInfo.whatsapp;
 
+  // Calendar day render with availability dots
+  const renderDay = (day: Date) => {
+    const key = format(day, "yyyy-MM-dd");
+    const count = availabilityMap[key];
+    let dotColor = "";
+    if (count !== undefined && count > 0) {
+      dotColor = count >= 4 ? "bg-emerald-500" : "bg-amber-400";
+    }
+    return (
+      <div className="relative flex flex-col items-center">
+        <span>{day.getDate()}</span>
+        {dotColor && (
+          <span className={`absolute -bottom-1 h-1.5 w-1.5 rounded-full ${dotColor}`} />
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20">
       {/* ========== BANNER + PROFILE CARD ========== */}
       <div className="relative">
-        {/* Banner */}
         <div
           className="h-40 md:h-52 w-full"
           style={{
@@ -350,10 +498,8 @@ export default function AgendamentoPublico() {
           }}
         />
 
-        {/* Profile Card overlapping banner */}
         <div className="max-w-4xl mx-auto px-4 -mt-16 relative z-10">
           <div className="bg-card rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
-            {/* Avatar */}
             <div className="relative flex-shrink-0">
               {prestadorInfo.logo_url ? (
                 <img
@@ -369,11 +515,9 @@ export default function AgendamentoPublico() {
                   {(prestadorInfo.nome_negocio || "A").charAt(0).toUpperCase()}
                 </div>
               )}
-              {/* Online badge */}
               <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-card" />
             </div>
 
-            {/* Info */}
             <div className="flex-1 text-center sm:text-left">
               <h1 className="text-xl md:text-2xl font-bold text-foreground">
                 {prestadorInfo.nome_negocio || "Agendamento Online"}
@@ -388,7 +532,6 @@ export default function AgendamentoPublico() {
                   </span>
                 )}
               </div>
-              {/* Toggle info */}
               <button
                 onClick={() => setShowInfo(!showInfo)}
                 className="mt-2 text-xs font-medium flex items-center gap-1 mx-auto sm:mx-0 hover:opacity-80 transition-opacity"
@@ -400,7 +543,6 @@ export default function AgendamentoPublico() {
             </div>
           </div>
 
-          {/* Expanded info */}
           <AnimatePresence>
             {showInfo && (
               <motion.div
@@ -429,24 +571,41 @@ export default function AgendamentoPublico() {
         </div>
       </div>
 
+      {/* ========== STICKY SUMMARY ========== */}
+      {step > 0 && summaryParts.length > 0 && (
+        <div className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+          <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm text-foreground overflow-x-auto whitespace-nowrap">
+              {summaryParts.map((part, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  {i > 0 && <span className="text-muted-foreground">·</span>}
+                  <span className={i === summaryParts.length - 1 ? "font-bold" : "font-medium"} style={i === summaryParts.length - 1 ? { color: corPrimaria } : {}}>
+                    {part}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ========== STEPPER ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-8 pb-2">
         <div className="flex items-center justify-between relative">
-          {/* Connector line */}
           <div className="absolute top-5 left-0 right-0 h-0.5 bg-border mx-8 md:mx-12" />
           <div
             className="absolute top-5 left-0 h-0.5 mx-8 md:mx-12 transition-all duration-500"
             style={{
               backgroundColor: corPrimaria,
-              width: `${(step / (STEP_LABELS.length - 1)) * 100}%`,
+              width: `${(logicalStepIndex / (activeSteps.total - 1)) * 100}%`,
               maxWidth: "calc(100% - 4rem)",
             }}
           />
 
-          {STEP_LABELS.map((label, i) => {
-            const Icon = STEP_ICONS[i];
-            const isActive = i <= step;
-            const isCurrent = i === step;
+          {activeSteps.labels.map((label, i) => {
+            const Icon = activeSteps.icons[i];
+            const isActive = i <= logicalStepIndex;
+            const isCurrent = i === logicalStepIndex;
             return (
               <div key={i} className="flex flex-col items-center relative z-10 flex-1">
                 <div
@@ -459,7 +618,7 @@ export default function AgendamentoPublico() {
                   }`}
                   style={isActive ? { backgroundColor: corPrimaria, color: "white" } : {}}
                 >
-                  {i < step ? (
+                  {i < logicalStepIndex ? (
                     <CheckCircle2 className="h-5 w-5" />
                   ) : (
                     <Icon className="h-4 w-4" style={!isActive ? { color: "hsl(var(--muted-foreground))" } : {}} />
@@ -474,6 +633,10 @@ export default function AgendamentoPublico() {
             );
           })}
         </div>
+        {/* Step counter */}
+        <p className="text-center text-xs text-muted-foreground mt-3">
+          Etapa {logicalStepIndex + 1} de {activeSteps.total}
+        </p>
       </div>
 
       {/* ========== CONTENT ========== */}
@@ -493,15 +656,15 @@ export default function AgendamentoPublico() {
                   {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any) => {
                     const isSelected = selectedServico?.id === s.id;
                     return (
-                      <div
+                      <motion.div
                         key={s.id}
+                        whileTap={{ scale: 0.98 }}
                         onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
                         className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
                         style={isSelected ? { borderColor: corPrimaria } : {}}
                       >
-                        {/* Image */}
                         {s.imagem_url ? (
                           <div className="aspect-[16/9] overflow-hidden">
                             <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover" />
@@ -512,7 +675,6 @@ export default function AgendamentoPublico() {
                           </div>
                         )}
 
-                        {/* Info */}
                         <div className="p-4 space-y-3">
                           <h3 className="text-lg font-semibold text-foreground">{s.nome}</h3>
                           {s.descricao && (
@@ -545,14 +707,29 @@ export default function AgendamentoPublico() {
                               setSelectedProfissional(null);
                               setSelectedDate(undefined);
                               setSelectedSlot(null);
-                              goToStep(1);
+                              // Use goNext to handle skip logic
+                              setTimeout(() => {
+                                const filtered = (loja.profissionais || []).filter((p: any) =>
+                                  p.ativo && p.servicos_ids?.includes(s.id)
+                                );
+                                if (filtered.length <= 1) {
+                                  if (filtered.length === 1) {
+                                    setSelectedProfissional(filtered[0]);
+                                  } else {
+                                    setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" });
+                                  }
+                                  goToStep(2);
+                                } else {
+                                  goToStep(1);
+                                }
+                              }, 0);
                             }}
                           >
                             <CalendarIcon className="h-4 w-4 mr-2" />
                             Agendar Agora
                           </Button>
                         </div>
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -561,7 +738,7 @@ export default function AgendamentoPublico() {
                   <Button
                     className="w-full md:w-auto md:min-w-[200px] md:mx-auto md:flex rounded-xl"
                     style={{ backgroundColor: corPrimaria }}
-                    onClick={() => goToStep(1)}
+                    onClick={goNext}
                   >
                     Continuar <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
@@ -579,7 +756,8 @@ export default function AgendamentoPublico() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {/* Sem preferência */}
-                  <div
+                  <motion.div
+                    whileTap={{ scale: 0.97 }}
                     className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                       selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
                     }`}
@@ -589,17 +767,23 @@ export default function AgendamentoPublico() {
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
                       <User className="h-6 w-6 text-muted-foreground" />
                     </div>
-                    <div>
+                    <div className="flex-1">
                       <p className="font-semibold text-foreground">Sem preferência</p>
                       <p className="text-xs text-muted-foreground">Qualquer profissional disponível</p>
                     </div>
-                  </div>
+                    {selectedProfissional?.id === "sem-preferencia" && (
+                      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500 }}>
+                        <CheckCircle2 className="h-5 w-5" style={{ color: corPrimaria }} />
+                      </motion.div>
+                    )}
+                  </motion.div>
 
                   {profissionaisFiltrados.map((p: any) => {
                     const isSelected = selectedProfissional?.id === p.id;
                     return (
-                      <div
+                      <motion.div
                         key={p.id}
+                        whileTap={{ scale: 0.97 }}
                         className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
                           isSelected ? "ring-2 shadow-lg" : "shadow-md"
                         }`}
@@ -616,11 +800,16 @@ export default function AgendamentoPublico() {
                             <User className="h-6 w-6" style={{ color: p.cor || "#10b981" }} />
                           </div>
                         )}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold text-foreground">{p.nome}</p>
                           {p.descricao && <p className="text-xs text-muted-foreground line-clamp-1">{p.descricao}</p>}
                         </div>
-                      </div>
+                        {isSelected && (
+                          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500 }}>
+                            <CheckCircle2 className="h-5 w-5" style={{ color: corPrimaria }} />
+                          </motion.div>
+                        )}
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -650,6 +839,11 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
+                  {/* Legend */}
+                  <div className="flex items-center gap-4 mb-3 text-xs text-muted-foreground justify-center">
+                    <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" /> Muitos horários</span>
+                    <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400 inline-block" /> Poucos horários</span>
+                  </div>
                   <div className="flex justify-center">
                     <Calendar
                       mode="single"
@@ -659,6 +853,9 @@ export default function AgendamentoPublico() {
                       locale={ptBR}
                       fromDate={new Date()}
                       toDate={addDays(new Date(), 30)}
+                      components={{
+                        DayContent: ({ date }) => renderDay(date),
+                      }}
                     />
                   </div>
                 </div>
@@ -674,16 +871,18 @@ export default function AgendamentoPublico() {
                     ) : (
                       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                         {slots.map((slot) => (
-                          <Button
-                            key={slot}
-                            variant={selectedSlot === slot ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setSelectedSlot(slot)}
-                            className="rounded-xl text-sm font-medium"
-                            style={selectedSlot === slot ? { backgroundColor: corPrimaria } : {}}
-                          >
-                            {slot}
-                          </Button>
+                          <motion.div key={slot} whileTap={{ scale: 0.93 }}>
+                            <Button
+                              variant={selectedSlot === slot ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setSelectedSlot(slot)}
+                              className="rounded-xl text-sm font-medium w-full"
+                              style={selectedSlot === slot ? { backgroundColor: corPrimaria } : {}}
+                            >
+                              {selectedSlot === slot && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                              {slot}
+                            </Button>
+                          </motion.div>
                         ))}
                       </div>
                     )}
@@ -691,7 +890,7 @@ export default function AgendamentoPublico() {
                 )}
 
                 <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => goToStep(1)} className="flex-1 rounded-xl h-11">
+                  <Button variant="outline" onClick={goPrev} className="flex-1 rounded-xl h-11">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
@@ -723,38 +922,50 @@ export default function AgendamentoPublico() {
                     <Label className="text-sm font-medium">Telefone *</Label>
                     <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
                   </div>
-                  <div>
-                    <Label className="text-sm font-medium">Email (opcional)</Label>
-                    <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} className="mt-1 rounded-xl" />
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Observações (opcional)</Label>
-                    <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Alguma observação..." maxLength={500} rows={2} className="mt-1 rounded-xl" />
-                  </div>
 
-                  {/* Cupom */}
-                  <div>
-                    <Label className="text-sm font-medium">Cupom de desconto</Label>
-                    <div className="flex gap-2 mt-1">
-                      <Input
-                        value={cupomCodigo}
-                        onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
-                        placeholder="CODIGO"
-                        maxLength={30}
-                        className="uppercase rounded-xl"
-                      />
-                      <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()} className="rounded-xl">
-                        {cupomLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Tag className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                    {cupomAplicado && (
-                      <Badge className="mt-2 text-xs" style={{ backgroundColor: corPrimaria }}>
-                        {cupomAplicado.tipo_desconto === "percentual"
-                          ? `${cupomAplicado.valor_desconto}% de desconto`
-                          : `${formatCurrency(cupomAplicado.valor_desconto)} de desconto`}
-                      </Badge>
-                    )}
-                  </div>
+                  {/* Collapsible optional fields */}
+                  <Collapsible open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
+                    <CollapsibleTrigger asChild>
+                      <button className="flex items-center gap-2 text-sm font-medium hover:opacity-80 transition-opacity w-full py-2" style={{ color: corPrimaria }}>
+                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${moreOptionsOpen ? "rotate-180" : ""}`} />
+                        {moreOptionsOpen ? "Ocultar opções" : "Mais opções (email, observações, cupom)"}
+                      </button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4 pt-2">
+                      <div>
+                        <Label className="text-sm font-medium">Email (opcional)</Label>
+                        <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} className="mt-1 rounded-xl" />
+                      </div>
+                      <div>
+                        <Label className="text-sm font-medium">Observações (opcional)</Label>
+                        <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Alguma observação..." maxLength={500} rows={2} className="mt-1 rounded-xl" />
+                      </div>
+
+                      {/* Cupom */}
+                      <div>
+                        <Label className="text-sm font-medium">Cupom de desconto</Label>
+                        <div className="flex gap-2 mt-1">
+                          <Input
+                            value={cupomCodigo}
+                            onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
+                            placeholder="CODIGO"
+                            maxLength={30}
+                            className="uppercase rounded-xl"
+                          />
+                          <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()} className="rounded-xl">
+                            {cupomLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Tag className="h-4 w-4" />}
+                          </Button>
+                        </div>
+                        {cupomAplicado && (
+                          <Badge className="mt-2 text-xs" style={{ backgroundColor: corPrimaria }}>
+                            {cupomAplicado.tipo_desconto === "percentual"
+                              ? `${cupomAplicado.valor_desconto}% de desconto`
+                              : `${formatCurrency(cupomAplicado.valor_desconto)} de desconto`}
+                          </Badge>
+                        )}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
                 </div>
 
                 <div className="flex gap-3 mt-6">
@@ -782,7 +993,6 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="bg-card rounded-2xl shadow-md overflow-hidden">
-                  {/* Summary items */}
                   <div className="divide-y divide-border">
                     <div className="p-4 flex items-center gap-3">
                       <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
@@ -833,7 +1043,6 @@ export default function AgendamentoPublico() {
                     </div>
                   </div>
 
-                  {/* Valor */}
                   <div className="p-4 border-t border-border" style={{ backgroundColor: corPrimaria + "08" }}>
                     <div className="flex justify-between items-center">
                       <span className="font-medium text-foreground">Total</span>
@@ -857,15 +1066,20 @@ export default function AgendamentoPublico() {
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
-                    className="flex-1 rounded-xl h-12 text-base font-semibold"
+                    className="flex-1 rounded-xl h-12 text-base font-semibold flex-col gap-0"
                     disabled={submitting}
                     onClick={confirmar}
                     style={{ backgroundColor: corPrimaria }}
                   >
-                    {submitting ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
-                    Confirmar Agendamento
+                    <span className="flex items-center gap-2">
+                      {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
+                      Confirmar Agendamento
+                    </span>
                   </Button>
                 </div>
+                <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Sem compromisso — cancele a qualquer momento
+                </p>
               </div>
             )}
 
