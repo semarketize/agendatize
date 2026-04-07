@@ -938,18 +938,19 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Preencha suas informações para o agendamento</p>
                 </div>
 
-                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6 space-y-4">
+                <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 space-y-4 border border-border/30">
                   <div>
                     <Label className="text-sm font-medium">Nome completo *</Label>
-                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} className="mt-1 rounded-xl" />
+                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} className="mt-1 rounded-xl focus:ring-2 focus:ring-offset-1 transition-shadow" style={{ ["--tw-ring-color" as any]: corPrimaria + "60" }} />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Telefone *</Label>
-                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
+                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl focus:ring-2 focus:ring-offset-1 transition-shadow" style={{ ["--tw-ring-color" as any]: corPrimaria + "60" }} />
                   </div>
 
-                  {/* Cupom de desconto — visível */}
-                  <div className="rounded-xl border border-dashed border-border p-3 space-y-2" style={{ borderColor: corPrimaria + "40" }}>
+                  <div className="border-t border-border/30 pt-4" />
+
+                  <div className="rounded-xl border border-dashed p-3 space-y-2" style={{ borderColor: corPrimaria + "40", backgroundColor: corPrimaria + "05" }}>
                     <Label className="text-sm font-medium flex items-center gap-1.5">
                       <Tag className="h-3.5 w-3.5" style={{ color: corPrimaria }} /> Cupom de desconto
                     </Label>
@@ -974,15 +975,14 @@ export default function AgendamentoPublico() {
                     )}
                   </div>
 
-                  {/* Collapsible optional fields */}
                   <Collapsible open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
                     <CollapsibleTrigger asChild>
                       <button className="flex items-center gap-2 text-sm font-medium hover:opacity-80 transition-opacity w-full py-2" style={{ color: corPrimaria }}>
-                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${moreOptionsOpen ? "rotate-180" : ""}`} />
+                        <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${moreOptionsOpen ? "rotate-180" : ""}`} />
                         {moreOptionsOpen ? "Ocultar opções" : "Mais opções (email, observações)"}
                       </button>
                     </CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-4 pt-2">
+                    <CollapsibleContent className="space-y-4 pt-2 animate-accordion-down">
                       <div>
                         <Label className="text-sm font-medium">Email (opcional)</Label>
                         <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} className="mt-1 rounded-xl" />
