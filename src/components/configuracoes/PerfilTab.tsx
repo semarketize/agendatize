@@ -21,6 +21,7 @@ interface ProfileData {
   instagram: string;
   facebook: string;
   logo_url: string;
+  banner_url: string;
 }
 
 const empty: ProfileData = {
@@ -32,12 +33,14 @@ const empty: ProfileData = {
   instagram: "",
   facebook: "",
   logo_url: "",
+  banner_url: "",
 };
 
 export default function PerfilTab() {
   const { user } = useAuth();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ProfileData>(empty);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,7 +51,7 @@ export default function PerfilTab() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url")
+      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
