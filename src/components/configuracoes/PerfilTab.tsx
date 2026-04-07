@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/utils/imageCompression";
 import CompressionToast from "@/components/CompressionToast";
-import { Upload, Save, Loader2 } from "lucide-react";
+import { Upload, Save, Loader2, Trash2 } from "lucide-react";
 
 interface ProfileData {
   nome_negocio: string;
