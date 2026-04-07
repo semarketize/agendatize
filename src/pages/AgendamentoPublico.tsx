@@ -653,7 +653,7 @@ export default function AgendamentoPublico() {
       {/* ========== CONTENT ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <AnimatePresence mode="wait">
-          <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
+          <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ type: "spring", stiffness: 300, damping: 30 }}>
 
             {/* ===== STEP 0: SERVIÇO ===== */}
             {step === 0 && (
