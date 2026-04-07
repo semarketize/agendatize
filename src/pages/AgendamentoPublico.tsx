@@ -454,6 +454,7 @@ export default function AgendamentoPublico() {
           valorFinal,
           desconto,
           prestadorInfo: loja?.prestador_info,
+          lojaSlug: routeSlug || null,
         },
       });
     } catch (err: any) {
