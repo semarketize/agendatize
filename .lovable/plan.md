@@ -1,51 +1,35 @@
 
 
-# URLs Amigáveis para a Loja Pública
+# Imagem de Banner na Loja de Agendamento
 
 ## Objetivo
-
-Transformar `/agendamento-publico?prestador=dc2c868b-...` em `/agendamento/nome-do-negocio`.
-
-## Como funciona
-
-1. Adicionar coluna `slug` na tabela `loja_publica` — gerada automaticamente a partir do `nome_negocio` do perfil (lowercase, sem acentos, hífens no lugar de espaços)
-2. A página de agendamento aceita tanto o slug (nova rota) quanto o UUID antigo (compatibilidade)
-3. Todos os locais que geram links passam a usar o slug
+Permitir que o prestador faça upload de uma imagem de banner que será exibida no topo da loja pública, substituindo o gradiente sólido atual.
 
 ## Alterações
 
-### 1. Migração de banco de dados
-- Adicionar coluna `slug TEXT UNIQUE` na tabela `loja_publica`
-- Criar função SQL `generate_slug(text)` que normaliza o nome (remove acentos, lowercase, substitui espaços por hífens, remove caracteres especiais)
-- Popular slugs existentes com `UPDATE loja_publica SET slug = generate_slug(prestador_info->>'nome_negocio')`
+### 1. Banco de dados
+- Adicionar coluna `banner_url TEXT` na tabela `profiles`
 
-### 2. `src/utils/lojaPublicaUtils.ts`
-- Na função `publishLojaPublica`, gerar o slug a partir do `nome_negocio` do perfil e incluir no payload
-- Função JS `generateSlug(name)` para gerar o slug no client-side
+### 2. Storage
+- Criar bucket `banners` (público) ou reutilizar o bucket `logos` com path `{userId}/banner.jpg`
+- Usar o bucket `logos` existente com path `{userId}/banner.jpg` (mais simples, já tem RLS configurado)
 
-### 3. `src/App.tsx`
-- Adicionar rota `/agendamento/:slug`
-- Manter `/agendamento-publico` como fallback (redirect ou lookup por UUID)
+### 3. `src/components/configuracoes/PerfilTab.tsx`
+- Adicionar campo `banner_url` ao `ProfileData`
+- Adicionar seção de upload de banner abaixo da logo (área retangular clicável com aspect ratio ~3:1)
+- Reutilizar `compressImage` com `maxSize=1200` para banners (maior que logo)
+- Upload para `logos/{userId}/banner.jpg` no storage
 
-### 4. `src/pages/AgendamentoPublico.tsx`
-- Aceitar `useParams().slug` além de `searchParams.get("prestador")`
-- Se receber slug, buscar `loja_publica` por `slug` em vez de `prestador_id`
-- Se receber `?prestador=UUID`, redirecionar para a URL com slug (se disponível)
+### 4. `src/utils/lojaPublicaUtils.ts`
+- O `sync_loja_publica` já copia todo o `profiles` para `prestador_info`, então `banner_url` será incluído automaticamente
 
-### 5. Atualizar referências de link (6 arquivos)
-- `src/components/AppSidebar.tsx` — usar `/agendamento/{slug}`
-- `src/components/configuracoes/LojaPublicaTab.tsx` — usar slug na URL exibida
-- `src/pages/PreviewLoja.tsx` — usar slug
-- `src/pages/AgendamentoConfirmado.tsx` — botão "Agendar outro" usa slug
-- `src/pages/admin/AdminLojas.tsx` — link "Ver Loja" usa slug
-- `src/components/admin/AdminLojaDetalhes.tsx` e `AdminUsuarioDetalhes.tsx` — links admin
-
-### 6. `src/components/configuracoes/LojaPublicaTab.tsx`
-- Permitir que o usuário personalize o slug (campo editável com validação de unicidade)
+### 5. `src/pages/AgendamentoPublico.tsx`
+- No banner (linhas 604-616), verificar se `prestadorInfo.banner_url` existe
+- Se sim: exibir a imagem como background com `object-cover` + overlay gradiente sutil para legibilidade
+- Se não: manter o gradiente atual com formas decorativas
 
 ## Detalhes técnicos
-
-- Slugs são únicos (`UNIQUE constraint`) — em caso de conflito, adicionar sufixo numérico (`barbearia-do-joao-2`)
-- A função `generateSlug` usa `normalize("NFD").replace(/[\u0300-\u036f]/g, "")` para remover acentos
-- Manter compatibilidade com links antigos via query param `?prestador=` (redirect 301 para slug)
+- Compressão do banner: `maxSize=1400, quality=0.8` para boa qualidade em tela cheia
+- CSS do banner com imagem: `background-image: url(...)`, `background-size: cover`, `background-position: center` + overlay `bg-black/30`
+- Upload no mesmo bucket `logos` para evitar criar novo bucket e configurar RLS
 
