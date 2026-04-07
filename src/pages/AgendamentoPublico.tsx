@@ -488,34 +488,41 @@ export default function AgendamentoPublico() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20 booking-bg-pattern">
       {/* ========== BANNER + PROFILE CARD ========== */}
       <div className="relative">
         <div
-          className="h-40 md:h-52 w-full"
+          className="h-40 md:h-52 w-full relative overflow-hidden"
           style={{
             background: `linear-gradient(135deg, ${corPrimaria}cc, ${corPrimaria}88, ${corPrimaria}44)`,
           }}
-        />
+        >
+          {/* Decorative shapes */}
+          <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 800 400" preserveAspectRatio="none">
+            <circle cx="150" cy="80" r="120" fill="white" />
+            <circle cx="650" cy="300" r="180" fill="white" />
+            <circle cx="400" cy="-50" r="200" fill="white" />
+          </svg>
+        </div>
 
         <div className="max-w-4xl mx-auto px-4 -mt-16 relative z-10">
-          <div className="bg-card rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+          <div className="glassmorphism rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
             <div className="relative flex-shrink-0">
               {prestadorInfo.logo_url ? (
                 <img
                   src={prestadorInfo.logo_url}
                   alt="Logo"
-                  className="h-20 w-20 rounded-2xl object-cover border-4 border-card shadow-md"
+                  className="h-20 w-20 rounded-2xl object-cover border-4 border-white/50 shadow-md"
                 />
               ) : (
                 <div
-                  className="h-20 w-20 rounded-2xl border-4 border-card shadow-md flex items-center justify-center text-2xl font-bold text-card"
+                  className="h-20 w-20 rounded-2xl border-4 border-white/50 shadow-md flex items-center justify-center text-2xl font-bold text-white"
                   style={{ backgroundColor: corPrimaria }}
                 >
                   {(prestadorInfo.nome_negocio || "A").charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-card" />
+              <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-white animate-online-pulse" />
             </div>
 
             <div className="flex-1 text-center sm:text-left">
@@ -549,9 +556,9 @@ export default function AgendamentoPublico() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="bg-card rounded-b-2xl shadow-xl -mt-2 px-5 overflow-hidden"
+                className="glassmorphism rounded-b-2xl shadow-xl -mt-2 px-5 overflow-hidden"
               >
-                <div className="pb-5 pt-4 border-t border-border space-y-2 text-sm text-muted-foreground">
+                <div className="pb-5 pt-4 border-t border-white/20 space-y-2 text-sm text-muted-foreground">
                   {prestadorInfo.descricao_negocio && <p>{prestadorInfo.descricao_negocio}</p>}
                   {prestadorInfo.telefone && (
                     <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5" /> {prestadorInfo.telefone}</p>
