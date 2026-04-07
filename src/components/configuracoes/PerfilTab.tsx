@@ -104,6 +104,17 @@ export default function PerfilTab() {
     }
   };
 
+  const removeLogo = async () => {
+    if (!user) return;
+    try {
+      await supabase.storage.from("logos").remove([`${user.id}/logo.jpg`]);
+      setForm((f) => ({ ...f, logo_url: "" }));
+      toast({ title: "Logo removida!" });
+    } catch {
+      toast({ title: "Erro ao remover logo", variant: "destructive" });
+    }
+  };
+
   const removeBanner = async () => {
     if (!user) return;
     try {
@@ -135,9 +146,16 @@ export default function PerfilTab() {
           <div className="relative h-24 w-24 rounded-full border-2 border-dashed border-muted-foreground/30 overflow-hidden flex items-center justify-center bg-muted cursor-pointer" onClick={() => fileRef.current?.click()}>
             {form.logo_url ? <img src={form.logo_url} alt="Logo" className="h-full w-full object-cover" /> : <Upload className="h-8 w-8 text-muted-foreground" />}
           </div>
-          <div>
-            <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>Enviar Logo</Button>
-            <p className="text-xs text-muted-foreground mt-1">JPG/PNG, comprimida automaticamente</p>
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>Enviar Logo</Button>
+              {form.logo_url && (
+                <Button variant="destructive" size="sm" onClick={removeLogo}>
+                  <Trash2 className="h-4 w-4 mr-1" /> Remover
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">JPG/PNG, comprimida automaticamente</p>
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
         </div>
