@@ -1,35 +1,51 @@
 
 
-# Melhorias na Página de Confirmação (AgendamentoConfirmado)
+# URLs Amigáveis para a Loja Pública
 
 ## Objetivo
-Redesenhar a página com visual profissional, glassmorphism, e adicionar opção de salvar no Google Calendar.
 
-## Alterações no arquivo `src/pages/AgendamentoConfirmado.tsx`
+Transformar `/agendamento-publico?prestador=dc2c868b-...` em `/agendamento/nome-do-negocio`.
 
-### 1. Design Profissional
-- Background com padrão de dots sutil (classe `booking-bg-pattern` já existe no CSS)
-- Card de resumo com glassmorphism (`glassmorphism` class já existe)
-- Ícone de check dentro de um círculo com gradiente e glow baseado na `corPrimaria`
-- Ícones decorativos em cada linha do resumo (Scissors, User, Clock, Percent, Wallet)
-- Tipografia refinada com subtítulo mais descritivo
+## Como funciona
 
-### 2. Adicionar ao Google Calendar
-- Gerar URL do Google Calendar com parâmetros: `text` (nome do serviço), `dates` (data início/fim usando duração do serviço), `details` (profissional + valor), `location` (nome da loja)
-- Botão com ícone `Calendar` que abre a URL em nova aba
-- Formato da URL: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=...&dates=...&details=...`
+1. Adicionar coluna `slug` na tabela `loja_publica` — gerada automaticamente a partir do `nome_negocio` do perfil (lowercase, sem acentos, hífens no lugar de espaços)
+2. A página de agendamento aceita tanto o slug (nova rota) quanto o UUID antigo (compatibilidade)
+3. Todos os locais que geram links passam a usar o slug
 
-### 3. Animações Aprimoradas
-- Staggered animations com `framer-motion` em cada seção (ícone → título → card → botões)
-- Card de resumo com entrada spring
-- Cada linha do resumo com fade-in staggered (delay incremental)
-- Botões com hover scale sutil
+## Alterações
 
-### 4. Layout dos Botões
-- Reorganizar: Google Calendar + WhatsApp lado a lado, "Agendar outro" abaixo em full-width
-- Badge de "Confirmado" com animação pulse sutil no topo
+### 1. Migração de banco de dados
+- Adicionar coluna `slug TEXT UNIQUE` na tabela `loja_publica`
+- Criar função SQL `generate_slug(text)` que normaliza o nome (remove acentos, lowercase, substitui espaços por hífens, remove caracteres especiais)
+- Popular slugs existentes com `UPDATE loja_publica SET slug = generate_slug(prestador_info->>'nome_negocio')`
 
-## Sem novas dependências
-- Usa `framer-motion` (já instalado), `date-fns` (já instalado), `lucide-react` (já instalado)
-- Classes CSS `glassmorphism`, `booking-bg-pattern` já existem em `index.css`
+### 2. `src/utils/lojaPublicaUtils.ts`
+- Na função `publishLojaPublica`, gerar o slug a partir do `nome_negocio` do perfil e incluir no payload
+- Função JS `generateSlug(name)` para gerar o slug no client-side
+
+### 3. `src/App.tsx`
+- Adicionar rota `/agendamento/:slug`
+- Manter `/agendamento-publico` como fallback (redirect ou lookup por UUID)
+
+### 4. `src/pages/AgendamentoPublico.tsx`
+- Aceitar `useParams().slug` além de `searchParams.get("prestador")`
+- Se receber slug, buscar `loja_publica` por `slug` em vez de `prestador_id`
+- Se receber `?prestador=UUID`, redirecionar para a URL com slug (se disponível)
+
+### 5. Atualizar referências de link (6 arquivos)
+- `src/components/AppSidebar.tsx` — usar `/agendamento/{slug}`
+- `src/components/configuracoes/LojaPublicaTab.tsx` — usar slug na URL exibida
+- `src/pages/PreviewLoja.tsx` — usar slug
+- `src/pages/AgendamentoConfirmado.tsx` — botão "Agendar outro" usa slug
+- `src/pages/admin/AdminLojas.tsx` — link "Ver Loja" usa slug
+- `src/components/admin/AdminLojaDetalhes.tsx` e `AdminUsuarioDetalhes.tsx` — links admin
+
+### 6. `src/components/configuracoes/LojaPublicaTab.tsx`
+- Permitir que o usuário personalize o slug (campo editável com validação de unicidade)
+
+## Detalhes técnicos
+
+- Slugs são únicos (`UNIQUE constraint`) — em caso de conflito, adicionar sufixo numérico (`barbearia-do-joao-2`)
+- A função `generateSlug` usa `normalize("NFD").replace(/[\u0300-\u036f]/g, "")` para remover acentos
+- Manter compatibilidade com links antigos via query param `?prestador=` (redirect 301 para slug)
 
