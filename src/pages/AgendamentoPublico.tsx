@@ -827,7 +827,7 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any, idx: number) => {
+                {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any, idx: number) => {
                     const isSelected = selectedServico?.id === s.id;
                     return (
                       <motion.div
@@ -837,7 +837,7 @@ export default function AgendamentoPublico() {
                         transition={{ delay: idx * 0.1, type: "spring", stiffness: 300, damping: 25 }}
                         whileHover={{ y: -4 }}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
+                        onClick={() => setServicoDetalhes(s)}
                         className={`glassmorphism rounded-2xl overflow-hidden cursor-pointer transition-shadow duration-300 ${
                           isSelected ? "shadow-2xl" : "shadow-md hover:shadow-xl"
                         }`}
@@ -846,33 +846,40 @@ export default function AgendamentoPublico() {
                         {s.imagem_url ? (
                           <div className="aspect-[16/9] overflow-hidden relative">
                             <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
-                              {formatCurrency(s.preco)}
-                            </div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
                           </div>
                         ) : (
                           <div className="aspect-[16/9] flex items-center justify-center relative" style={{ backgroundColor: (s.cor || corPrimaria) + "10" }}>
                             <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.5 }} />
-                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
-                              {formatCurrency(s.preco)}
-                            </div>
                           </div>
                         )}
 
                         <div className="p-4 space-y-3">
                           <h3 className="text-lg font-semibold text-foreground">{s.nome}</h3>
+
+                          {/* Price & Duration - prominent */}
+                          <div className="flex items-center justify-between">
+                            <span className="text-xl font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </span>
+                            <Badge variant="secondary" className="text-xs gap-1 px-2.5 py-1">
+                              <Clock className="h-3.5 w-3.5" />
+                              {s.duracao} min
+                            </Badge>
+                          </div>
+
                           {s.descricao && (
                             <p className="text-sm text-muted-foreground line-clamp-2">{s.descricao}</p>
                           )}
 
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                              <span className="flex items-center gap-1">
-                                <Clock className="h-4 w-4" /> {s.duracao}min
-                              </span>
-                            </div>
-                          </div>
+                          {/* Ver detalhes link */}
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setServicoDetalhes(s); }}
+                            className="text-xs font-medium flex items-center gap-1 hover:opacity-80 transition-opacity"
+                            style={{ color: corPrimaria }}
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Ver detalhes
+                          </button>
 
                           <Button
                             className="w-full rounded-xl text-sm font-semibold transition-all duration-200 hover:shadow-lg"
@@ -908,6 +915,37 @@ export default function AgendamentoPublico() {
                     );
                   })}
                 </div>
+
+                {/* Details modal */}
+                <ServicoDetalhesPublico
+                  servico={servicoDetalhes}
+                  open={!!servicoDetalhes}
+                  onClose={() => setServicoDetalhes(null)}
+                  corPrimaria={corPrimaria}
+                  prestadorId={resolvedPrestadorId || ""}
+                  onAgendar={() => {
+                    const s = servicoDetalhes;
+                    setSelectedServico(s);
+                    setSelectedProfissional(null);
+                    setSelectedDate(undefined);
+                    setSelectedSlot(null);
+                    setTimeout(() => {
+                      const filtered = (loja.profissionais || []).filter((p: any) =>
+                        p.ativo && p.servicos_ids?.includes(s.id)
+                      );
+                      if (filtered.length <= 1) {
+                        if (filtered.length === 1) {
+                          setSelectedProfissional(filtered[0]);
+                        } else {
+                          setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" });
+                        }
+                        goToStep(2);
+                      } else {
+                        goToStep(1);
+                      }
+                    }, 100);
+                  }}
+                />
 
                 {selectedServico && (
                   <Button
