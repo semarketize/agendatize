@@ -80,6 +80,23 @@ export default function PerfilTab() {
     }
   };
 
+  const handleBanner = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    try {
+      const result = await compressImage(file, 1400, 0.8);
+      setCompression({ original: result.originalSize, compressed: result.compressedSize, percent: result.reductionPercent });
+      const path = `${user.id}/banner.jpg`;
+      const { error } = await supabase.storage.from("logos").upload(path, result.blob, { upsert: true, contentType: "image/jpeg" });
+      if (error) throw error;
+      const { data: urlData } = supabase.storage.from("logos").getPublicUrl(path);
+      setForm((f) => ({ ...f, banner_url: urlData.publicUrl + "?t=" + Date.now() }));
+      toast({ title: "Banner atualizado!" });
+    } catch {
+      toast({ title: "Erro ao enviar banner", variant: "destructive" });
+    }
+  };
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
