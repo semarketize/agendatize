@@ -74,6 +74,12 @@ export default function AgendamentoPublico() {
   const [freshAgendamentos, setFreshAgendamentos] = useState<any[]>([]);
   const [prestadorBloqueado, setPrestadorBloqueado] = useState(false);
 
+  // Client recognition
+  const [clienteHistorico, setClienteHistorico] = useState<any[]>([]);
+  const [clienteReconhecido, setClienteReconhecido] = useState(false);
+  const [buscandoCliente, setBuscandoCliente] = useState(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Determine if we should skip the professional step
   const shouldSkipProfessional = useMemo(() => {
     if (!loja || !selectedServico) return false;
