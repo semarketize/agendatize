@@ -60,7 +60,6 @@ export default function Servicos() {
           ))}
         </div>
       )}
-      </div>
 
       {isLoading ? (
         <p className="text-muted-foreground">Carregando...</p>
