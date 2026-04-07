@@ -923,12 +923,38 @@ export default function AgendamentoPublico() {
                     <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
                   </div>
 
+                  {/* Cupom de desconto — visível */}
+                  <div className="rounded-xl border border-dashed border-border p-3 space-y-2" style={{ borderColor: corPrimaria + "40" }}>
+                    <Label className="text-sm font-medium flex items-center gap-1.5">
+                      <Tag className="h-3.5 w-3.5" style={{ color: corPrimaria }} /> Cupom de desconto
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={cupomCodigo}
+                        onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
+                        placeholder="Digite seu cupom"
+                        maxLength={30}
+                        className="uppercase rounded-xl"
+                      />
+                      <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()} className="rounded-xl">
+                        {cupomLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Aplicar"}
+                      </Button>
+                    </div>
+                    {cupomAplicado && (
+                      <Badge className="text-xs" style={{ backgroundColor: corPrimaria }}>
+                        {cupomAplicado.tipo_desconto === "percentual"
+                          ? `${cupomAplicado.valor_desconto}% de desconto`
+                          : `${formatCurrency(cupomAplicado.valor_desconto)} de desconto`}
+                      </Badge>
+                    )}
+                  </div>
+
                   {/* Collapsible optional fields */}
                   <Collapsible open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
                     <CollapsibleTrigger asChild>
                       <button className="flex items-center gap-2 text-sm font-medium hover:opacity-80 transition-opacity w-full py-2" style={{ color: corPrimaria }}>
                         <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${moreOptionsOpen ? "rotate-180" : ""}`} />
-                        {moreOptionsOpen ? "Ocultar opções" : "Mais opções (email, observações, cupom)"}
+                        {moreOptionsOpen ? "Ocultar opções" : "Mais opções (email, observações)"}
                       </button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-4 pt-2">
@@ -939,30 +965,6 @@ export default function AgendamentoPublico() {
                       <div>
                         <Label className="text-sm font-medium">Observações (opcional)</Label>
                         <Textarea value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Alguma observação..." maxLength={500} rows={2} className="mt-1 rounded-xl" />
-                      </div>
-
-                      {/* Cupom */}
-                      <div>
-                        <Label className="text-sm font-medium">Cupom de desconto</Label>
-                        <div className="flex gap-2 mt-1">
-                          <Input
-                            value={cupomCodigo}
-                            onChange={(e) => setCupomCodigo(e.target.value.toUpperCase())}
-                            placeholder="CODIGO"
-                            maxLength={30}
-                            className="uppercase rounded-xl"
-                          />
-                          <Button variant="outline" onClick={aplicarCupom} disabled={cupomLoading || !cupomCodigo.trim()} className="rounded-xl">
-                            {cupomLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Tag className="h-4 w-4" />}
-                          </Button>
-                        </div>
-                        {cupomAplicado && (
-                          <Badge className="mt-2 text-xs" style={{ backgroundColor: corPrimaria }}>
-                            {cupomAplicado.tipo_desconto === "percentual"
-                              ? `${cupomAplicado.valor_desconto}% de desconto`
-                              : `${formatCurrency(cupomAplicado.valor_desconto)} de desconto`}
-                          </Badge>
-                        )}
                       </div>
                     </CollapsibleContent>
                   </Collapsible>
