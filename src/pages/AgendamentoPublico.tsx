@@ -257,10 +257,19 @@ export default function AgendamentoPublico() {
     );
   }, [loja, selectedServico]);
 
-  const horarios = useMemo(() => {
+  const allHorarios = useMemo(() => {
     if (!loja?.configuracoes_horario_json) return [];
     try { return JSON.parse(loja.configuracoes_horario_json); } catch { return []; }
   }, [loja]);
+
+  // Use professional-specific schedules if available, fallback to general
+  const horarios = useMemo(() => {
+    if (!selectedProfissional || selectedProfissional.id === "sem-preferencia") {
+      return allHorarios.filter((h: any) => !h.profissional_id);
+    }
+    const profHorarios = allHorarios.filter((h: any) => h.profissional_id === selectedProfissional.id);
+    return profHorarios.length > 0 ? profHorarios : allHorarios.filter((h: any) => !h.profissional_id);
+  }, [allHorarios, selectedProfissional]);
 
   // Compute slots for a given date (used for both selected date and availability dots)
   const computeSlotsForDate = useCallback((date: Date, agendamentos: any[]) => {
