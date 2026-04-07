@@ -6,7 +6,7 @@ import { formatCurrency } from "@/utils/dateUtils";
 import { format, parseISO, addMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
-import { CheckCircle2, CalendarPlus, Calendar, Scissors, User, Clock, Percent, Wallet } from "lucide-react";
+import { CheckCircle2, CalendarPlus, Calendar, Scissors, User, Clock, Percent, Wallet, XCircle, Star, Link2 } from "lucide-react";
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -249,13 +249,28 @@ export default function AgendamentoConfirmado() {
           )}
         </div>
 
+        {cancelUrl && (
+          <Button asChild variant="outline" className="w-full hover:scale-[1.02] transition-transform">
+            <a href={cancelUrl}>
+              <XCircle className="h-4 w-4 mr-2" /> Cancelar ou Reagendar
+            </a>
+          </Button>
+        )}
+
         <Button
           className="w-full hover:scale-[1.02] transition-transform"
           style={{ backgroundColor: corPrimaria }}
-          onClick={() => navigate(state?.lojaSlug ? `/agendamento/${state.lojaSlug}` : `/agendamento-publico?prestador=${prestadorId}`)}
+          onClick={() => navigate(stateLojaSlug ? `/agendamento/${stateLojaSlug}` : `/agendamento-publico?prestador=${prestadorId}`)}
         >
           <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
         </Button>
+
+        {avaliarUrl && (
+          <p className="text-xs text-center text-muted-foreground mt-2">
+            <Star className="h-3 w-3 inline mr-1" />
+            Após o atendimento, <a href={avaliarUrl} className="underline font-medium" style={{ color: corPrimaria }}>avalie aqui</a>.
+          </p>
+        )}
       </motion.div>
     </div>
   );
