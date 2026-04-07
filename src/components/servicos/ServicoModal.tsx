@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Sparkles, Upload, Trash2, Loader2 } from "lucide-react";
+import { Sparkles, Upload, Trash2, Loader2, X, Plus, ImageIcon } from "lucide-react";
 import { useCreateServico, useUpdateServico, useDeleteServico, type Servico } from "@/hooks/useServicos";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,7 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
   const updateMutation = useUpdateServico();
   const deleteMutation = useDeleteServico();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const additionalFileInputRef = useRef<HTMLInputElement>(null);
 
   const [nome, setNome] = useState(servico?.nome || "");
   const [descricao, setDescricao] = useState(servico?.descricao || "");
@@ -33,33 +34,59 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
   const [cor, setCor] = useState(servico?.cor || "#3b82f6");
   const [ativo, setAtivo] = useState(servico?.ativo ?? true);
   const [imagemUrl, setImagemUrl] = useState(servico?.imagem_url || "");
+  const [imagensAdicionais, setImagensAdicionais] = useState<string[]>(servico?.imagens_adicionais || []);
   const [uploading, setUploading] = useState(false);
+  const [uploadingAdditional, setUploadingAdditional] = useState(false);
   const [generatingAI, setGeneratingAI] = useState(false);
   const [compressionInfo, setCompressionInfo] = useState<{ originalSize: number; compressedSize: number; reductionPercent: number } | null>(null);
 
   const isEditing = !!servico;
+  const totalImages = (imagemUrl ? 1 : 0) + imagensAdicionais.length;
+  const canAddMore = totalImages < 5;
 
   const descLength = descricao.length;
   const descColor = descLength > 200 ? "text-destructive" : descLength >= 180 ? "text-warning" : "text-success";
 
+  const uploadImage = useCallback(async (file: File): Promise<string> => {
+    const { originalSize, compressedSize, reductionPercent, blob } = await compressImage(file);
+    setCompressionInfo({ originalSize, compressedSize, reductionPercent });
+
+    const fileName = `${user!.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error: uploadError } = await supabase.storage.from("servicos").upload(fileName, blob, { contentType: "image/jpeg", upsert: true });
+    if (uploadError) throw uploadError;
+
+    const { data: { publicUrl } } = supabase.storage.from("servicos").getPublicUrl(fileName);
+    return publicUrl;
+  }, [user]);
+
   const handleImageUpload = useCallback(async (file: File) => {
     setUploading(true);
     try {
-      const { originalSize, compressedSize, reductionPercent, blob } = await compressImage(file);
-      setCompressionInfo({ originalSize, compressedSize, reductionPercent });
-
-      const fileName = `${user!.id}/${Date.now()}.jpg`;
-      const { error: uploadError } = await supabase.storage.from("servicos").upload(fileName, blob, { contentType: "image/jpeg", upsert: true });
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage.from("servicos").getPublicUrl(fileName);
-      setImagemUrl(publicUrl);
+      const url = await uploadImage(file);
+      setImagemUrl(url);
     } catch (e: any) {
       toast({ title: "Erro no upload", description: e.message, variant: "destructive" });
     } finally {
       setUploading(false);
     }
-  }, [user]);
+  }, [uploadImage]);
+
+  const handleAdditionalImageUpload = useCallback(async (file: File) => {
+    if (!canAddMore) return;
+    setUploadingAdditional(true);
+    try {
+      const url = await uploadImage(file);
+      setImagensAdicionais(prev => [...prev, url]);
+    } catch (e: any) {
+      toast({ title: "Erro no upload", description: e.message, variant: "destructive" });
+    } finally {
+      setUploadingAdditional(false);
+    }
+  }, [uploadImage, canAddMore]);
+
+  const removeAdditionalImage = (index: number) => {
+    setImagensAdicionais(prev => prev.filter((_, i) => i !== index));
+  };
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -94,6 +121,7 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
     const payload = {
       nome, descricao: descricao || null, duracao: parseInt(duracao) || 30,
       preco: parseFloat(preco) || 0, cor, ativo, imagem_url: imagemUrl || null,
+      imagens_adicionais: imagensAdicionais.length > 0 ? imagensAdicionais : [],
     };
     try {
       if (isEditing) {
@@ -162,14 +190,26 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
             </div>
 
             <div>
-              <Label>Imagem</Label>
+              <div className="flex items-center justify-between mb-1">
+                <Label>Imagem principal</Label>
+                <span className="text-xs text-muted-foreground">{totalImages}/5 imagens</span>
+              </div>
               <div
                 onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-1 border-2 border-dashed rounded-xl p-4 text-center cursor-pointer hover:border-primary transition-colors"
               >
                 {imagemUrl ? (
-                  <img src={imagemUrl} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
+                  <div className="relative">
+                    <img src={imagemUrl} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setImagemUrl(""); }}
+                      className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1 hover:opacity-80"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <Upload className="h-8 w-8" />
@@ -182,6 +222,46 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) handleImageUpload(f);
+              }} />
+            </div>
+
+            <div>
+              <Label>Imagens adicionais</Label>
+              <div className="grid grid-cols-4 gap-2 mt-1">
+                {imagensAdicionais.map((url, i) => (
+                  <div key={i} className="relative group aspect-square rounded-lg overflow-hidden border border-border">
+                    <img src={url} alt={`Adicional ${i + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => removeAdditionalImage(i)}
+                      className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                {canAddMore && (
+                  <button
+                    type="button"
+                    onClick={() => additionalFileInputRef.current?.click()}
+                    disabled={uploadingAdditional}
+                    className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary transition-colors flex flex-col items-center justify-center gap-1 text-muted-foreground disabled:opacity-50"
+                  >
+                    {uploadingAdditional ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <>
+                        <Plus className="h-5 w-5" />
+                        <span className="text-[10px]">Adicionar</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              <input ref={additionalFileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleAdditionalImageUpload(f);
+                e.target.value = "";
               }} />
             </div>
 
