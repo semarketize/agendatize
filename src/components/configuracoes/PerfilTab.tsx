@@ -124,6 +124,30 @@ export default function PerfilTab() {
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
         </div>
 
+        {/* Banner Upload */}
+        <div className="space-y-2">
+          <Label>Banner da Loja</Label>
+          <div
+            className="relative w-full rounded-xl border-2 border-dashed border-muted-foreground/30 overflow-hidden bg-muted cursor-pointer group"
+            style={{ aspectRatio: "3/1" }}
+            onClick={() => bannerRef.current?.click()}
+          >
+            {form.banner_url ? (
+              <img src={form.banner_url} alt="Banner" className="h-full w-full object-cover" />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                <Upload className="h-8 w-8" />
+                <span className="text-sm">Clique para enviar um banner (proporção 3:1)</span>
+              </div>
+            )}
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+              <span className="text-white text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity">Alterar Banner</span>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">Recomendado: 1400x470px. Será exibido no topo da página de agendamento.</p>
+          <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBanner} />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>Nome do Negócio</Label>
