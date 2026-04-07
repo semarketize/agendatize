@@ -231,6 +231,23 @@ export default function AgendamentoPublico() {
       .then(({ data }) => setFreshAgendamentos(data || []));
   }, [resolvedPrestadorId, selectedDate]);
 
+  // Load reviews
+  useEffect(() => {
+    if (!resolvedPrestadorId) return;
+    supabase
+      .from("avaliacoes")
+      .select("nota, comentario, cliente_nome, created_at")
+      .eq("prestador_id", resolvedPrestadorId)
+      .order("created_at", { ascending: false })
+      .limit(10)
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          setAvaliacoes(data);
+          setMediaAvaliacoes(data.reduce((sum, a) => sum + a.nota, 0) / data.length);
+        }
+      });
+  }, [resolvedPrestadorId]);
+
   const corPrimaria = loja?.prestador_info?.cor_primaria || "#3b82f6";
 
   const profissionaisFiltrados = useMemo(() => {
