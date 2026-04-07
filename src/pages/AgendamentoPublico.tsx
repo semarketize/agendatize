@@ -818,7 +818,7 @@ export default function AgendamentoPublico() {
         <AnimatePresence mode="wait">
           <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ type: "spring", stiffness: 300, damping: 30 }}>
 
-            {/* ===== STEP 0: SERVIÇO ===== */}
+             {/* ===== STEP 0: SERVIÇO ===== */}
             {step === 0 && (
               <div className="space-y-5">
                 <div>
@@ -826,8 +826,38 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Escolha o serviço que deseja agendar</p>
                 </div>
 
+                {/* Category filter */}
+                {(() => {
+                  const activeSvcs = (loja.servicos || []).filter((s: any) => s.ativo);
+                  const cats = [...new Set(activeSvcs.map((s: any) => s.categoria).filter(Boolean))] as string[];
+                  if (cats.length < 2) return null;
+                  return (
+                    <div className="flex flex-wrap gap-2">
+                      <Badge
+                        variant={!categoriaFiltro ? "default" : "outline"}
+                        className="cursor-pointer px-3 py-1.5 text-sm transition-all"
+                        style={!categoriaFiltro ? { backgroundColor: corPrimaria, color: "white" } : {}}
+                        onClick={() => setCategoriaFiltro(null)}
+                      >
+                        Todos
+                      </Badge>
+                      {cats.map(cat => (
+                        <Badge
+                          key={cat}
+                          variant={categoriaFiltro === cat ? "default" : "outline"}
+                          className="cursor-pointer px-3 py-1.5 text-sm transition-all"
+                          style={categoriaFiltro === cat ? { backgroundColor: corPrimaria, color: "white" } : {}}
+                          onClick={() => setCategoriaFiltro(categoriaFiltro === cat ? null : cat)}
+                        >
+                          {cat}
+                        </Badge>
+                      ))}
+                    </div>
+                  );
+                })()}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any, idx: number) => {
+                {(loja.servicos || []).filter((s: any) => s.ativo && (!categoriaFiltro || s.categoria === categoriaFiltro)).map((s: any, idx: number) => {
                     const isSelected = selectedServico?.id === s.id;
                     return (
                       <motion.div
