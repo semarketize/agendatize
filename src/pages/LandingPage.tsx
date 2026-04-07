@@ -58,8 +58,10 @@ export default function LandingPage() {
             <Button variant="ghost" asChild>
               <Link to="/auth">Entrar</Link>
             </Button>
-            <Button asChild className="bg-gradient-to-r from-primary to-secondary text-primary-foreground">
-              <Link to="/auth">Criar conta</Link>
+            <Button asChild className="bg-green-600 hover:bg-green-700 text-white">
+              <a href="https://wa.me/5575992794737?text=Ol%C3%A1%2C%20gostaria%20de%20criar%20uma%20conta%20no%20Agendatize!" target="_blank" rel="noopener noreferrer">
+                📱 Criar conta
+              </a>
             </Button>
           </div>
         </div>
@@ -95,10 +97,10 @@ export default function LandingPage() {
             transition={{ delay: 0.4, duration: 0.6 }}
             className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
           >
-            <Button size="lg" asChild className="bg-gradient-to-r from-primary to-secondary text-primary-foreground text-base px-8">
-              <Link to="/auth">
-                Comece grátis <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
+            <Button size="lg" asChild className="bg-green-600 hover:bg-green-700 text-white text-base px-8">
+              <a href="https://wa.me/5575992794737?text=Ol%C3%A1%2C%20gostaria%20de%20criar%20uma%20conta%20no%20Agendatize!" target="_blank" rel="noopener noreferrer">
+                Comece agora via WhatsApp <ArrowRight className="ml-2 h-5 w-5" />
+              </a>
             </Button>
             <Button size="lg" variant="outline" asChild className="text-base">
               <a href="#funcionalidades">Ver funcionalidades</a>
@@ -184,7 +186,7 @@ export default function LandingPage() {
               Pronto para organizar sua agenda?
             </h2>
             <p className="mt-4 text-primary-foreground/80 text-lg">
-              Crie sua conta gratuita e comece a receber agendamentos hoje mesmo.
+              Fale conosco no WhatsApp e crie sua conta agora mesmo.
             </p>
             <Button
               size="lg"
@@ -192,9 +194,9 @@ export default function LandingPage() {
               asChild
               className="mt-8 text-base px-8 bg-background text-foreground hover:bg-background/90"
             >
-              <Link to="/auth">
-                Criar conta grátis <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
+              <a href="https://wa.me/5575992794737?text=Ol%C3%A1%2C%20gostaria%20de%20criar%20uma%20conta%20no%20Agendatize!" target="_blank" rel="noopener noreferrer">
+                Falar no WhatsApp <ArrowRight className="ml-2 h-5 w-5" />
+              </a>
             </Button>
           </motion.div>
         </div>
