@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { formatPhoneBR } from "@/utils/phoneMask";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useParams } from "react-router-dom";
+import { getLojaBySlug } from "@/utils/lojaPublicaUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,9 +44,10 @@ const ALL_STEP_LABELS = ["Serviço", "Profissional", "Data & Hora", "Seus Dados"
 
 export default function AgendamentoPublico() {
   const [searchParams] = useSearchParams();
+  const { slug: routeSlug } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const prestadorId = searchParams.get("prestador");
+  const prestadorIdParam = searchParams.get("prestador");
 
   const [loading, setLoading] = useState(true);
   const [loja, setLoja] = useState<LojaData | null>(null);
@@ -150,34 +152,65 @@ export default function AgendamentoPublico() {
     }
   };
 
+  // Resolve prestadorId from slug or query param
+  const [resolvedPrestadorId, setResolvedPrestadorId] = useState<string | null>(prestadorIdParam);
+
   useEffect(() => {
-    if (!prestadorId) return;
     (async () => {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("bloqueado")
-        .eq("id", prestadorId)
-        .maybeSingle();
-      if (profile?.bloqueado) {
-        setPrestadorBloqueado(true);
+      // If we have a slug route, look up by slug
+      if (routeSlug) {
+        const lojaData = await getLojaBySlug(routeSlug);
+        if (lojaData) {
+          setResolvedPrestadorId(lojaData.prestador_id);
+          setLoja(lojaData as any);
+          setLoading(false);
+          return;
+        }
+        setLoja(null);
         setLoading(false);
         return;
       }
 
-      const { data, error } = await supabase
-        .from("loja_publica")
-        .select("*")
-        .eq("prestador_id", prestadorId)
-        .eq("ativa", true)
-        .maybeSingle();
-      if (error || !data) {
-        setLoja(null);
-      } else {
-        setLoja(data as any);
+      // If we have a UUID param, redirect to slug URL if available
+      if (prestadorIdParam) {
+        const { data: lojaData } = await supabase
+          .from("loja_publica")
+          .select("*")
+          .eq("prestador_id", prestadorIdParam)
+          .eq("ativa", true)
+          .maybeSingle();
+
+        if (lojaData?.slug) {
+          navigate(`/agendamento/${lojaData.slug}`, { replace: true });
+          return;
+        }
+
+        if (lojaData) {
+          setLoja(lojaData as any);
+        }
+        setResolvedPrestadorId(prestadorIdParam);
+        setLoading(false);
+        return;
       }
+
       setLoading(false);
     })();
-  }, [prestadorId]);
+  }, [routeSlug, prestadorIdParam]);
+
+  // Check if prestador is blocked
+  useEffect(() => {
+    if (!resolvedPrestadorId) return;
+    (async () => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("bloqueado")
+        .eq("id", resolvedPrestadorId)
+        .maybeSingle();
+      if (profile?.bloqueado) {
+        setPrestadorBloqueado(true);
+      }
+    })();
+  }, [resolvedPrestadorId]);
 
   useEffect(() => {
     if (!prestadorId || !selectedDate) return;
