@@ -1014,6 +1014,49 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Preencha suas informações para o agendamento</p>
                 </div>
 
+                {/* Welcome back card */}
+                <AnimatePresence>
+                  {clienteReconhecido && clienteHistorico.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                      className="glassmorphism rounded-2xl p-4 border border-border/30"
+                      style={{ borderLeftWidth: 4, borderLeftColor: corPrimaria }}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="h-8 w-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: corPrimaria }}>
+                          <User className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm text-foreground">Bem-vindo de volta! 👋</p>
+                          <p className="text-xs text-muted-foreground">Encontramos seus agendamentos anteriores</p>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5 mt-3">
+                        {clienteHistorico.map((ag: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2 rounded-lg bg-muted/50">
+                            <span className="font-medium text-foreground">{ag.servico_nome}</span>
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                              <span>{format(new Date(ag.data_hora), "dd/MM/yy", { locale: ptBR })}</span>
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                                {ag.status === "realizado" ? "✓ Realizado" : ag.status === "cancelado" ? "Cancelado" : ag.status === "confirmado" ? "Confirmado" : "Agendado"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {buscandoCliente && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Buscando seus dados...
+                  </div>
+                )}
+
                 <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 space-y-4 border border-border/30">
                   <div>
                     <Label className="text-sm font-medium">Nome completo *</Label>
