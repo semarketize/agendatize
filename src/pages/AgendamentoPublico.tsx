@@ -804,7 +804,7 @@ export default function AgendamentoPublico() {
                         onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
-                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0 ring-2 ring-offset-2" style={{ ringColor: p.cor || corPrimaria }} />
+                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0 ring-2 ring-offset-2" style={{ ["--tw-ring-color" as any]: p.cor || corPrimaria }} />
                         ) : (
                           <div
                             className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
