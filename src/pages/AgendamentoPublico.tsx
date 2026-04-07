@@ -488,34 +488,41 @@ export default function AgendamentoPublico() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20 booking-bg-pattern">
       {/* ========== BANNER + PROFILE CARD ========== */}
       <div className="relative">
         <div
-          className="h-40 md:h-52 w-full"
+          className="h-40 md:h-52 w-full relative overflow-hidden"
           style={{
             background: `linear-gradient(135deg, ${corPrimaria}cc, ${corPrimaria}88, ${corPrimaria}44)`,
           }}
-        />
+        >
+          {/* Decorative shapes */}
+          <svg className="absolute inset-0 w-full h-full opacity-10" viewBox="0 0 800 400" preserveAspectRatio="none">
+            <circle cx="150" cy="80" r="120" fill="white" />
+            <circle cx="650" cy="300" r="180" fill="white" />
+            <circle cx="400" cy="-50" r="200" fill="white" />
+          </svg>
+        </div>
 
         <div className="max-w-4xl mx-auto px-4 -mt-16 relative z-10">
-          <div className="bg-card rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+          <div className="glassmorphism rounded-2xl shadow-xl p-5 flex flex-col sm:flex-row items-center sm:items-start gap-4">
             <div className="relative flex-shrink-0">
               {prestadorInfo.logo_url ? (
                 <img
                   src={prestadorInfo.logo_url}
                   alt="Logo"
-                  className="h-20 w-20 rounded-2xl object-cover border-4 border-card shadow-md"
+                  className="h-20 w-20 rounded-2xl object-cover border-4 border-white/50 shadow-md"
                 />
               ) : (
                 <div
-                  className="h-20 w-20 rounded-2xl border-4 border-card shadow-md flex items-center justify-center text-2xl font-bold text-card"
+                  className="h-20 w-20 rounded-2xl border-4 border-white/50 shadow-md flex items-center justify-center text-2xl font-bold text-white"
                   style={{ backgroundColor: corPrimaria }}
                 >
                   {(prestadorInfo.nome_negocio || "A").charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-card" />
+              <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-emerald-500 border-2 border-white animate-online-pulse" />
             </div>
 
             <div className="flex-1 text-center sm:text-left">
@@ -549,9 +556,9 @@ export default function AgendamentoPublico() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="bg-card rounded-b-2xl shadow-xl -mt-2 px-5 overflow-hidden"
+                className="glassmorphism rounded-b-2xl shadow-xl -mt-2 px-5 overflow-hidden"
               >
-                <div className="pb-5 pt-4 border-t border-border space-y-2 text-sm text-muted-foreground">
+                <div className="pb-5 pt-4 border-t border-white/20 space-y-2 text-sm text-muted-foreground">
                   {prestadorInfo.descricao_negocio && <p>{prestadorInfo.descricao_negocio}</p>}
                   {prestadorInfo.telefone && (
                     <p className="flex items-center gap-2"><Phone className="h-3.5 w-3.5" /> {prestadorInfo.telefone}</p>
@@ -573,7 +580,7 @@ export default function AgendamentoPublico() {
 
       {/* ========== STICKY SUMMARY ========== */}
       {step > 0 && summaryParts.length > 0 && (
-        <div className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+        <div className="sticky top-0 z-30 glassmorphism border-b border-white/20 shadow-sm">
           <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-foreground overflow-x-auto whitespace-nowrap">
               {summaryParts.map((part, i) => (
@@ -592,11 +599,11 @@ export default function AgendamentoPublico() {
       {/* ========== STEPPER ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-8 pb-2">
         <div className="flex items-center justify-between relative">
-          <div className="absolute top-5 left-0 right-0 h-0.5 bg-border mx-8 md:mx-12" />
+          <div className="absolute top-5 left-0 right-0 h-0.5 bg-border/50 mx-8 md:mx-12" />
           <div
-            className="absolute top-5 left-0 h-0.5 mx-8 md:mx-12 transition-all duration-500"
+            className="absolute top-5 left-0 h-1 mx-8 md:mx-12 transition-all duration-700 rounded-full"
             style={{
-              backgroundColor: corPrimaria,
+              background: `linear-gradient(90deg, ${corPrimaria}, ${corPrimaria}99)`,
               width: `${(logicalStepIndex / (activeSteps.total - 1)) * 100}%`,
               maxWidth: "calc(100% - 4rem)",
             }}
@@ -608,22 +615,27 @@ export default function AgendamentoPublico() {
             const isCurrent = i === logicalStepIndex;
             return (
               <div key={i} className="flex flex-col items-center relative z-10 flex-1">
-                <div
-                  className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-300 shadow-sm ${
+                <motion.div
+                  className={`h-10 w-10 rounded-full flex items-center justify-center transition-all duration-300 ${
                     isCurrent
-                      ? "scale-110 shadow-md"
+                      ? "scale-110 shadow-lg animate-pulse-ring"
                       : isActive
-                        ? ""
-                        : "bg-card border-2 border-border"
+                        ? "shadow-md"
+                        : "bg-card border-2 border-border shadow-sm"
                   }`}
-                  style={isActive ? { backgroundColor: corPrimaria, color: "white" } : {}}
+                  style={{
+                    ...(isActive ? { backgroundColor: corPrimaria, color: "white" } : {}),
+                    ...(isCurrent ? { "--pulse-color": corPrimaria + "50" } as any : {}),
+                  }}
                 >
                   {i < logicalStepIndex ? (
-                    <CheckCircle2 className="h-5 w-5" />
+                    <motion.div initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 15 }}>
+                      <CheckCircle2 className="h-5 w-5" />
+                    </motion.div>
                   ) : (
                     <Icon className="h-4 w-4" style={!isActive ? { color: "hsl(var(--muted-foreground))" } : {}} />
                   )}
-                </div>
+                </motion.div>
                 <span className={`text-[8px] sm:text-[10px] md:text-xs mt-1.5 font-medium transition-colors ${
                   isActive ? "text-foreground" : "text-muted-foreground"
                 } block`}>
@@ -633,7 +645,6 @@ export default function AgendamentoPublico() {
             );
           })}
         </div>
-        {/* Step counter */}
         <p className="text-center text-xs text-muted-foreground mt-3">
           Etapa {logicalStepIndex + 1} de {activeSteps.total}
         </p>
@@ -642,7 +653,7 @@ export default function AgendamentoPublico() {
       {/* ========== CONTENT ========== */}
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <AnimatePresence mode="wait">
-          <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
+          <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ type: "spring", stiffness: 300, damping: 30 }}>
 
             {/* ===== STEP 0: SERVIÇO ===== */}
             {step === 0 && (
@@ -653,25 +664,36 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any) => {
+                  {(loja.servicos || []).filter((s: any) => s.ativo).map((s: any, idx: number) => {
                     const isSelected = selectedServico?.id === s.id;
                     return (
                       <motion.div
                         key={s.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: idx * 0.1, type: "spring", stiffness: 300, damping: 25 }}
+                        whileHover={{ y: -4 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => { setSelectedServico(s); setSelectedProfissional(null); setSelectedDate(undefined); setSelectedSlot(null); }}
-                        className={`bg-card rounded-2xl overflow-hidden cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] ${
-                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
+                        className={`glassmorphism rounded-2xl overflow-hidden cursor-pointer transition-shadow duration-300 ${
+                          isSelected ? "shadow-2xl" : "shadow-md hover:shadow-xl"
                         }`}
-                        style={isSelected ? { borderColor: corPrimaria } : {}}
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 8px 30px -8px ${corPrimaria}40` } : {}}
                       >
                         {s.imagem_url ? (
-                          <div className="aspect-[16/9] overflow-hidden">
-                            <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover" />
+                          <div className="aspect-[16/9] overflow-hidden relative">
+                            <img src={s.imagem_url} alt={s.nome} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </div>
                           </div>
                         ) : (
-                          <div className="aspect-[16/9] flex items-center justify-center" style={{ backgroundColor: (s.cor || corPrimaria) + "15" }}>
-                            <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.6 }} />
+                          <div className="aspect-[16/9] flex items-center justify-center relative" style={{ backgroundColor: (s.cor || corPrimaria) + "10" }}>
+                            <Scissors className="h-12 w-12" style={{ color: s.cor || corPrimaria, opacity: 0.5 }} />
+                            <div className="absolute top-3 right-3 glassmorphism rounded-lg px-2.5 py-1 text-sm font-bold" style={{ color: corPrimaria }}>
+                              {formatCurrency(s.preco)}
+                            </div>
                           </div>
                         )}
 
@@ -687,19 +709,10 @@ export default function AgendamentoPublico() {
                                 <Clock className="h-4 w-4" /> {s.duracao}min
                               </span>
                             </div>
-                            <span className="text-lg font-bold" style={{ color: corPrimaria }}>
-                              {formatCurrency(s.preco)}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-                              <CheckCircle2 className="h-3 w-3" /> Disponível para agendamento
-                            </span>
                           </div>
 
                           <Button
-                            className="w-full rounded-xl text-sm font-semibold"
+                            className="w-full rounded-xl text-sm font-semibold transition-all duration-200 hover:shadow-lg"
                             style={{ backgroundColor: corPrimaria }}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -707,7 +720,6 @@ export default function AgendamentoPublico() {
                               setSelectedProfissional(null);
                               setSelectedDate(undefined);
                               setSelectedSlot(null);
-                              // Use goNext to handle skip logic
                               setTimeout(() => {
                                 const filtered = (loja.profissionais || []).filter((p: any) =>
                                   p.ativo && p.servicos_ids?.includes(s.id)
@@ -755,13 +767,13 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {/* Sem preferência */}
                   <motion.div
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0 }}
                     whileTap={{ scale: 0.97 }}
-                    className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
-                      selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
-                    }`}
-                    style={selectedProfissional?.id === "sem-preferencia" ? { borderColor: corPrimaria } : {}}
+                    className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
+                    style={selectedProfissional?.id === "sem-preferencia" ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
                     onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
@@ -778,20 +790,21 @@ export default function AgendamentoPublico() {
                     )}
                   </motion.div>
 
-                  {profissionaisFiltrados.map((p: any) => {
+                  {profissionaisFiltrados.map((p: any, idx: number) => {
                     const isSelected = selectedProfissional?.id === p.id;
                     return (
                       <motion.div
                         key={p.id}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: (idx + 1) * 0.1 }}
                         whileTap={{ scale: 0.97 }}
-                        className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
-                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
-                        }`}
-                        style={isSelected ? { borderColor: corPrimaria } : {}}
+                        className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
                         onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
-                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0" />
+                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0 ring-2 ring-offset-2" style={{ ["--tw-ring-color" as any]: p.cor || corPrimaria }} />
                         ) : (
                           <div
                             className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
@@ -838,8 +851,7 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Selecione a data e o horário desejado</p>
                 </div>
 
-                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
-                  {/* Legend */}
+                <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 border border-border/30">
                   <div className="flex items-center gap-4 mb-3 text-xs text-muted-foreground justify-center">
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" /> Muitos horários</span>
                     <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400 inline-block" /> Poucos horários</span>
@@ -861,7 +873,11 @@ export default function AgendamentoPublico() {
                 </div>
 
                 {selectedDate && (
-                  <div className="bg-card rounded-2xl shadow-md p-4 md:p-6">
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 border border-border/30"
+                  >
                     <p className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                       <Clock className="h-4 w-4" style={{ color: corPrimaria }} />
                       Horários — {format(selectedDate, "dd 'de' MMMM", { locale: ptBR })}
@@ -870,23 +886,32 @@ export default function AgendamentoPublico() {
                       <p className="text-sm text-muted-foreground py-4 text-center">Nenhum horário disponível nesta data.</p>
                     ) : (
                       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                        {slots.map((slot) => (
-                          <motion.div key={slot} whileTap={{ scale: 0.93 }}>
-                            <Button
-                              variant={selectedSlot === slot ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => setSelectedSlot(slot)}
-                              className="rounded-xl text-sm font-medium w-full"
-                              style={selectedSlot === slot ? { backgroundColor: corPrimaria } : {}}
+                        {slots.map((slot, idx) => {
+                          const isSlotSelected = selectedSlot === slot;
+                          return (
+                            <motion.div
+                              key={slot}
+                              initial={{ opacity: 0, scale: 0.9 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ delay: idx * 0.03 }}
+                              whileTap={{ scale: 0.93 }}
                             >
-                              {selectedSlot === slot && <CheckCircle2 className="h-3 w-3 mr-1" />}
-                              {slot}
-                            </Button>
-                          </motion.div>
-                        ))}
+                              <Button
+                                variant={isSlotSelected ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => setSelectedSlot(slot)}
+                                className={`rounded-xl text-sm font-medium w-full transition-all duration-200 ${!isSlotSelected ? "hover:shadow-md" : ""}`}
+                                style={isSlotSelected ? { backgroundColor: corPrimaria, boxShadow: `0 4px 14px -4px ${corPrimaria}60` } : {}}
+                              >
+                                {isSlotSelected && <CheckCircle2 className="h-3 w-3 mr-1" />}
+                                {slot}
+                              </Button>
+                            </motion.div>
+                          );
+                        })}
                       </div>
                     )}
-                  </div>
+                  </motion.div>
                 )}
 
                 <div className="flex gap-3 mt-6">
@@ -913,18 +938,19 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Preencha suas informações para o agendamento</p>
                 </div>
 
-                <div className="bg-card rounded-2xl shadow-md p-4 md:p-6 space-y-4">
+                <div className="glassmorphism rounded-2xl shadow-lg p-4 md:p-6 space-y-4 border border-border/30">
                   <div>
                     <Label className="text-sm font-medium">Nome completo *</Label>
-                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} className="mt-1 rounded-xl" />
+                    <Input value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} placeholder="Seu nome completo" maxLength={100} className="mt-1 rounded-xl focus:ring-2 focus:ring-offset-1 transition-shadow" style={{ ["--tw-ring-color" as any]: corPrimaria + "60" }} />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Telefone *</Label>
-                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl" />
+                    <Input value={clienteTelefone} onChange={(e) => setClienteTelefone(formatPhoneBR(e.target.value))} placeholder="(11) 99999-9999" maxLength={16} className="mt-1 rounded-xl focus:ring-2 focus:ring-offset-1 transition-shadow" style={{ ["--tw-ring-color" as any]: corPrimaria + "60" }} />
                   </div>
 
-                  {/* Cupom de desconto — visível */}
-                  <div className="rounded-xl border border-dashed border-border p-3 space-y-2" style={{ borderColor: corPrimaria + "40" }}>
+                  <div className="border-t border-border/30 pt-4" />
+
+                  <div className="rounded-xl border border-dashed p-3 space-y-2" style={{ borderColor: corPrimaria + "40", backgroundColor: corPrimaria + "05" }}>
                     <Label className="text-sm font-medium flex items-center gap-1.5">
                       <Tag className="h-3.5 w-3.5" style={{ color: corPrimaria }} /> Cupom de desconto
                     </Label>
@@ -949,15 +975,14 @@ export default function AgendamentoPublico() {
                     )}
                   </div>
 
-                  {/* Collapsible optional fields */}
                   <Collapsible open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
                     <CollapsibleTrigger asChild>
                       <button className="flex items-center gap-2 text-sm font-medium hover:opacity-80 transition-opacity w-full py-2" style={{ color: corPrimaria }}>
-                        <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${moreOptionsOpen ? "rotate-180" : ""}`} />
+                        <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${moreOptionsOpen ? "rotate-180" : ""}`} />
                         {moreOptionsOpen ? "Ocultar opções" : "Mais opções (email, observações)"}
                       </button>
                     </CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-4 pt-2">
+                    <CollapsibleContent className="space-y-4 pt-2 animate-accordion-down">
                       <div>
                         <Label className="text-sm font-medium">Email (opcional)</Label>
                         <Input value={clienteEmail} onChange={(e) => setClienteEmail(e.target.value)} placeholder="seu@email.com" type="email" maxLength={255} className="mt-1 rounded-xl" />
@@ -994,11 +1019,11 @@ export default function AgendamentoPublico() {
                   <p className="text-sm text-muted-foreground mt-1">Revise os dados e confirme seu agendamento</p>
                 </div>
 
-                <div className="bg-card rounded-2xl shadow-md overflow-hidden">
-                  <div className="divide-y divide-border">
+                <div className="glassmorphism rounded-2xl shadow-lg overflow-hidden border border-border/30">
+                  <div className="divide-y divide-border/30">
                     <div className="p-4 flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
-                        <Scissors className="h-5 w-5" style={{ color: corPrimaria }} />
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}bb)` }}>
+                        <Scissors className="h-5 w-5" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">Serviço</p>
@@ -1011,8 +1036,8 @@ export default function AgendamentoPublico() {
 
                     {selectedProfissional && selectedProfissional.id !== "sem-preferencia" && (
                       <div className="p-4 flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
-                          <User className="h-5 w-5" style={{ color: corPrimaria }} />
+                        <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}bb)` }}>
+                          <User className="h-5 w-5" />
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground">Profissional</p>
@@ -1022,8 +1047,8 @@ export default function AgendamentoPublico() {
                     )}
 
                     <div className="p-4 flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
-                        <CalendarIcon className="h-5 w-5" style={{ color: corPrimaria }} />
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}bb)` }}>
+                        <CalendarIcon className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Data e Horário</p>
@@ -1034,8 +1059,8 @@ export default function AgendamentoPublico() {
                     </div>
 
                     <div className="p-4 flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ backgroundColor: corPrimaria + "15" }}>
-                        <ClipboardList className="h-5 w-5" style={{ color: corPrimaria }} />
+                      <div className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white" style={{ background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}bb)` }}>
+                        <ClipboardList className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Cliente</p>
@@ -1045,7 +1070,7 @@ export default function AgendamentoPublico() {
                     </div>
                   </div>
 
-                  <div className="p-4 border-t border-border" style={{ backgroundColor: corPrimaria + "08" }}>
+                  <div className="p-4 border-t border-border/30" style={{ background: `linear-gradient(135deg, ${corPrimaria}08, ${corPrimaria}15)` }}>
                     <div className="flex justify-between items-center">
                       <span className="font-medium text-foreground">Total</span>
                       <div className="text-right">
@@ -1068,10 +1093,14 @@ export default function AgendamentoPublico() {
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
-                    className="flex-1 rounded-xl h-12 text-base font-semibold flex-col gap-0"
+                    className="flex-1 rounded-xl h-12 text-base font-semibold btn-shimmer"
                     disabled={submitting}
                     onClick={confirmar}
-                    style={{ backgroundColor: corPrimaria }}
+                    style={{
+                      background: `linear-gradient(90deg, ${corPrimaria}, ${corPrimaria}dd, ${corPrimaria})`,
+                      backgroundSize: "200% 100%",
+                      color: "white",
+                    }}
                   >
                     <span className="flex items-center gap-2">
                       {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
@@ -1079,9 +1108,14 @@ export default function AgendamentoPublico() {
                     </span>
                   </Button>
                 </div>
-                <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1"
+                >
                   <ShieldCheck className="h-3.5 w-3.5" /> Sem compromisso — cancele a qualquer momento
-                </p>
+                </motion.p>
               </div>
             )}
 
@@ -1091,16 +1125,19 @@ export default function AgendamentoPublico() {
 
       {/* ========== WHATSAPP FAB ========== */}
       {whatsappNumber && (
-        <a
+        <motion.a
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 1, type: "spring", stiffness: 300 }}
           href={`https://wa.me/${whatsappNumber.replace(/\D/g, "")}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-110 transition-all duration-200 z-50"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-110 transition-all duration-200 z-50 hover:shadow-xl"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7">
             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
           </svg>
-        </a>
+        </motion.a>
       )}
     </div>
   );
