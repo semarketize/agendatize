@@ -404,6 +404,15 @@ export default function AgendamentoPublico() {
         }).eq("id", cupomAplicado.id);
       }
 
+      // Save client data to localStorage for future visits
+      try {
+        localStorage.setItem(`cliente_dados_${prestadorId}`, JSON.stringify({
+          telefone: clienteTelefone.trim(),
+          nome: clienteNome.trim(),
+          email: clienteEmail.trim() || "",
+        }));
+      } catch {}
+
       navigate("/agendamento-confirmado", {
         state: {
           servico: selectedServico,
