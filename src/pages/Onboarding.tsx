@@ -52,6 +52,9 @@ export default function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const set = (k: keyof OnboardingData) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -64,8 +67,6 @@ export default function Onboarding() {
     return <Navigate to="/auth" replace />;
   }
 
-
-    setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
