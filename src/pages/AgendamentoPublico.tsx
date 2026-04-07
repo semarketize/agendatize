@@ -417,7 +417,7 @@ export default function AgendamentoPublico() {
       const profId = selectedProfissional && selectedProfissional.id !== "sem-preferencia"
         ? selectedProfissional.id : null;
 
-      const { error } = await supabase.from("agendamentos").insert({
+      const { data: inserted, error } = await supabase.from("agendamentos").insert({
         prestador_id: resolvedPrestadorId,
         servico_id: selectedServico.id,
         profissional_id: profId,
@@ -430,7 +430,8 @@ export default function AgendamentoPublico() {
         valor_final: valorFinal,
         valor_desconto: desconto > 0 ? desconto : 0,
         cupom_aplicado: cupomAplicado?.codigo || null,
-      });
+        aceite_termos: aceiteTermos,
+      }).select("token_cancelamento, token_avaliacao").single();
 
       if (error) throw error;
 
@@ -458,6 +459,8 @@ export default function AgendamentoPublico() {
           desconto,
           prestadorInfo: loja?.prestador_info,
           lojaSlug: routeSlug || null,
+          tokenCancelamento: inserted?.token_cancelamento || null,
+          tokenAvaliacao: inserted?.token_avaliacao || null,
         },
       });
     } catch (err: any) {
