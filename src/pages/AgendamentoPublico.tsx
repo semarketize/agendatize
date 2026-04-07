@@ -767,13 +767,13 @@ export default function AgendamentoPublico() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {/* Sem preferência */}
                   <motion.div
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0 }}
                     whileTap={{ scale: 0.97 }}
-                    className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
-                      selectedProfissional?.id === "sem-preferencia" ? "ring-2 shadow-lg" : "shadow-md"
-                    }`}
-                    style={selectedProfissional?.id === "sem-preferencia" ? { borderColor: corPrimaria } : {}}
+                    className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
+                    style={selectedProfissional?.id === "sem-preferencia" ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
                     onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
@@ -790,20 +790,21 @@ export default function AgendamentoPublico() {
                     )}
                   </motion.div>
 
-                  {profissionaisFiltrados.map((p: any) => {
+                  {profissionaisFiltrados.map((p: any, idx: number) => {
                     const isSelected = selectedProfissional?.id === p.id;
                     return (
                       <motion.div
                         key={p.id}
+                        initial={{ opacity: 0, y: 15 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: (idx + 1) * 0.1 }}
                         whileTap={{ scale: 0.97 }}
-                        className={`bg-card rounded-2xl p-4 cursor-pointer transition-all duration-200 hover:shadow-lg flex items-center gap-4 ${
-                          isSelected ? "ring-2 shadow-lg" : "shadow-md"
-                        }`}
-                        style={isSelected ? { borderColor: corPrimaria } : {}}
+                        className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
                         onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
-                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0" />
+                          <img src={p.foto_perfil_url} alt={p.nome} className="h-14 w-14 rounded-xl object-cover flex-shrink-0 ring-2 ring-offset-2" style={{ ringColor: p.cor || corPrimaria }} />
                         ) : (
                           <div
                             className="h-14 w-14 rounded-xl flex items-center justify-center flex-shrink-0"
