@@ -32,7 +32,8 @@ export default function PreviewLoja() {
     if (!user?.id) return;
     setSyncing(true);
     try {
-      await publishLojaPublica(user.id);
+      const newSlug = await publishLojaPublica(user.id);
+      if (newSlug) setLojaSlug(newSlug);
       setIframeKey((k) => k + 1);
       toast.success("Loja atualizada!");
     } catch {
