@@ -3,13 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ExternalLink, Search, Download } from "lucide-react";
+import { Loader2, ExternalLink, Search, Download, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { exportToCsv } from "@/utils/exportCsv";
+import { AdminLojaDetalhes } from "@/components/admin/AdminLojaDetalhes";
 
 export default function AdminLojas() {
   const [search, setSearch] = useState("");
+  const [selectedLoja, setSelectedLoja] = useState<any>(null);
 
   const { data: lojas, isLoading } = useQuery({
     queryKey: ["admin-lojas"],
@@ -79,15 +81,20 @@ export default function AdminLojas() {
                 const info = l.prestador_info as Record<string, unknown> | null;
                 const nome = (info?.nome_negocio as string) || (info?.full_name as string) || "Sem nome";
                 return (
-                  <TableRow key={l.id}>
+                  <TableRow key={l.id} className="cursor-pointer" onClick={() => setSelectedLoja(l)}>
                     <TableCell className="font-medium">{nome}</TableCell>
                     <TableCell><Badge variant={l.ativa ? "default" : "secondary"}>{l.ativa ? "Ativa" : "Inativa"}</Badge></TableCell>
                     <TableCell>{Array.isArray(l.servicos) ? l.servicos.length : 0}</TableCell>
                     <TableCell>{Array.isArray(l.profissionais) ? l.profissionais.length : 0}</TableCell>
-                    <TableCell>
-                      <Button variant="ghost" size="sm" onClick={() => window.open(`/agendamento-publico?prestador=${l.prestador_id}`, "_blank")}>
-                        <ExternalLink className="h-4 w-4 mr-1" /> Ver Loja
-                      </Button>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => setSelectedLoja(l)}>
+                          <Eye className="h-4 w-4 mr-1" /> Detalhes
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => window.open(`/agendamento-publico?prestador=${l.prestador_id}`, "_blank")}>
+                          <ExternalLink className="h-4 w-4 mr-1" /> Ver Loja
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -96,6 +103,8 @@ export default function AdminLojas() {
           </Table>
         </div>
       )}
+
+      <AdminLojaDetalhes loja={selectedLoja} onClose={() => setSelectedLoja(null)} />
     </div>
   );
 }

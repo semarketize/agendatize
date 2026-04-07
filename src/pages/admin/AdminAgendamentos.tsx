@@ -3,11 +3,21 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Search, Download } from "lucide-react";
+import { Loader2, Search, Download, MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { exportToCsv } from "@/utils/exportCsv";
+import { supabase } from "@/integrations/supabase/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const statusColors: Record<string, string> = {
   agendado: "bg-blue-100 text-blue-800",
@@ -18,9 +28,23 @@ const statusColors: Record<string, string> = {
 
 export default function AdminAgendamentos() {
   const { data: agendamentos, isLoading, statusFilter, setStatusFilter, search, setSearch } = useAdminAgendamentos();
+  const queryClient = useQueryClient();
 
   const cancelados = agendamentos?.filter((a) => a.status === "cancelado").length ?? 0;
   const total = agendamentos?.length ?? 0;
+
+  const actionMutation = useMutation({
+    mutationFn: async (body: Record<string, unknown>) => {
+      const { data, error } = await supabase.functions.invoke("admin-manage-user", { body });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+    },
+    onSuccess: () => {
+      toast.success("Ação concluída!");
+      queryClient.invalidateQueries({ queryKey: ["admin-agendamentos"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
 
   const handleExport = () => {
     if (!agendamentos?.length) return;
@@ -77,11 +101,12 @@ export default function AdminAgendamentos() {
                 <TableHead>Data/Hora</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Valor</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {agendamentos?.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">Nenhum agendamento encontrado</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">Nenhum agendamento encontrado</TableCell></TableRow>
               )}
               {agendamentos?.map((a) => (
                 <TableRow key={a.id}>
@@ -90,6 +115,42 @@ export default function AdminAgendamentos() {
                   <TableCell className="text-sm">{format(new Date(a.data_hora), "dd/MM/yyyy HH:mm", { locale: ptBR })}</TableCell>
                   <TableCell><Badge className={statusColors[a.status || "agendado"]}>{a.status || "agendado"}</Badge></TableCell>
                   <TableCell>{a.valor_final != null ? `R$ ${Number(a.valor_final).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "—"}</TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {["agendado", "confirmado", "realizado", "cancelado"]
+                          .filter((s) => s !== (a.status || "agendado"))
+                          .map((s) => (
+                            <DropdownMenuItem key={s} onClick={() => actionMutation.mutate({ action: "update_agendamento_status", agendamento_id: a.id, status: s })}>
+                              Marcar como {s}
+                            </DropdownMenuItem>
+                          ))}
+                        <DropdownMenuSeparator />
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                              <Trash2 className="h-4 w-4 mr-2" /> Excluir
+                            </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir agendamento?</AlertDialogTitle>
+                              <AlertDialogDescription>O agendamento de "{a.cliente_nome}" será removido permanentemente.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction className="bg-destructive text-destructive-foreground" onClick={() => actionMutation.mutate({ action: "delete_agendamento", agendamento_id: a.id })}>Excluir</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

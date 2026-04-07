@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Search, ShieldCheck, ShieldOff, Lock, Unlock, Download, Eye } from "lucide-react";
+import { Loader2, Search, ShieldCheck, ShieldOff, Lock, Unlock, Download, Eye, UserPlus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { exportToCsv } from "@/utils/exportCsv";
 import { AdminUsuarioDetalhes } from "@/components/admin/AdminUsuarioDetalhes";
+import { AdminCadastroUsuarioModal } from "@/components/admin/AdminCadastroUsuarioModal";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -26,6 +27,7 @@ export default function AdminUsuarios() {
   const queryClient = useQueryClient();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [motivoBloqueio, setMotivoBloqueio] = useState("");
+  const [showCadastro, setShowCadastro] = useState(false);
 
   const { data: adminIds = [] } = useQuery({
     queryKey: ["admin-role-ids"],
@@ -36,10 +38,8 @@ export default function AdminUsuarios() {
   });
 
   const manageMutation = useMutation({
-    mutationFn: async ({ action, target_user_id, motivo }: { action: string; target_user_id: string; motivo?: string }) => {
-      const { data, error } = await supabase.functions.invoke("admin-manage-user", {
-        body: { action, target_user_id, motivo },
-      });
+    mutationFn: async (body: Record<string, unknown>) => {
+      const { data, error } = await supabase.functions.invoke("admin-manage-user", { body });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       return data;
@@ -50,8 +50,9 @@ export default function AdminUsuarios() {
         remove_admin: "Admin removido com sucesso!",
         block_user: "Usuário bloqueado!",
         unblock_user: "Usuário desbloqueado!",
+        delete_user: "Usuário deletado com sucesso!",
       };
-      toast.success(msgs[variables.action] || "Ação concluída!");
+      toast.success(msgs[variables.action as string] || "Ação concluída!");
       queryClient.invalidateQueries({ queryKey: ["admin-usuarios"] });
       queryClient.invalidateQueries({ queryKey: ["admin-role-ids"] });
       setMotivoBloqueio("");
@@ -77,9 +78,14 @@ export default function AdminUsuarios() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Gestão de Usuários</h1>
-        <Button variant="outline" size="sm" onClick={handleExport} disabled={!usuarios?.length}>
-          <Download className="h-4 w-4 mr-1" /> Exportar CSV
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="default" size="sm" onClick={() => setShowCadastro(true)}>
+            <UserPlus className="h-4 w-4 mr-1" /> Cadastrar Usuário
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExport} disabled={!usuarios?.length}>
+            <Download className="h-4 w-4 mr-1" /> Exportar CSV
+          </Button>
+        </div>
       </div>
 
       <div className="relative max-w-sm">
@@ -131,7 +137,6 @@ export default function AdminUsuarios() {
                         </Button>
                         {!isSelf && (
                           <>
-                            {/* Admin promote/remove */}
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <Button variant="ghost" size="icon" title={isAdmin ? "Remover admin" : "Promover a admin"} disabled={manageMutation.isPending}>
@@ -150,7 +155,6 @@ export default function AdminUsuarios() {
                               </AlertDialogContent>
                             </AlertDialog>
 
-                            {/* Block/Unblock */}
                             {isBloqueado ? (
                               <Button variant="ghost" size="icon" title="Desbloquear usuário" disabled={manageMutation.isPending}
                                 onClick={() => manageMutation.mutate({ action: "unblock_user", target_user_id: u.id })}>
@@ -184,6 +188,30 @@ export default function AdminUsuarios() {
                                 </AlertDialogContent>
                               </AlertDialog>
                             )}
+
+                            {/* Delete user */}
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button variant="ghost" size="icon" title="Deletar usuário" disabled={manageMutation.isPending}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Deletar usuário permanentemente?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Esta ação é irreversível. Todos os dados de "{u.full_name || u.email}" serão removidos permanentemente.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                  <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    onClick={() => manageMutation.mutate({ action: "delete_user", target_user_id: u.id })}>
+                                    Deletar Permanentemente
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </>
                         )}
                         {isSelf && <span className="text-xs text-muted-foreground px-2">Você</span>}
@@ -196,7 +224,13 @@ export default function AdminUsuarios() {
           </Table>
         </div>
       )}
+
       <AdminUsuarioDetalhes userId={selectedUserId} onClose={() => setSelectedUserId(null)} />
+      <AdminCadastroUsuarioModal
+        open={showCadastro}
+        onClose={() => setShowCadastro(false)}
+        onSuccess={() => queryClient.invalidateQueries({ queryKey: ["admin-usuarios"] })}
+      />
     </div>
   );
 }
