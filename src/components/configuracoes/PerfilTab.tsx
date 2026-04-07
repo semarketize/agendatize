@@ -97,6 +97,17 @@ export default function PerfilTab() {
     }
   };
 
+  const removeBanner = async () => {
+    if (!user) return;
+    try {
+      await supabase.storage.from("logos").remove([`${user.id}/banner.jpg`]);
+      setForm((f) => ({ ...f, banner_url: "" }));
+      toast({ title: "Banner removido!" });
+    } catch {
+      toast({ title: "Erro ao remover banner", variant: "destructive" });
+    }
+  };
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
