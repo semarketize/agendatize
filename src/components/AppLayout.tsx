@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useNotificacaoRealtime } from "@/components/NotificacaoRealtime";
 
 export function AppLayout() {
   const { user, loading: authLoading } = useAuth();
@@ -13,6 +14,7 @@ export function AppLayout() {
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
   const [motivoBloqueio, setMotivoBloqueio] = useState<string | null>(null);
+  const { novosCount, resetCount } = useNotificacaoRealtime();
 
   useEffect(() => {
     if (authLoading || !user) {
@@ -75,7 +77,7 @@ export function AppLayout() {
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full agendatize-bg">
-        <AppSidebar />
+        <AppSidebar novosAgendamentos={novosCount} onResetNovos={resetCount} />
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 flex items-center border-b border-border/50 bg-card/50 backdrop-blur-sm px-4 md:px-6">
             <SidebarTrigger className="mr-4" />
