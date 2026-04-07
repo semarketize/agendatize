@@ -7,7 +7,7 @@ import { useRelatoriosData } from "@/hooks/useRelatoriosData";
 import { useRelatorioComissoes } from "@/hooks/useRelatorioComissoes";
 import { useDashboardMetrics } from "@/hooks/useDashboardMetrics";
 import { formatCurrency } from "@/utils/dateUtils";
-import { exportCsv } from "@/utils/exportCsv";
+import { exportToCsv } from "@/utils/exportCsv";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { DollarSign, CalendarCheck, Users, TrendingUp, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { format, subMonths } from "date-fns";
@@ -41,7 +41,7 @@ export default function Relatorios() {
       Tipo: c.tipoPagamento === "percentual" ? `${c.percentualComissao}%` : `R$${c.valorFixo}`,
       Comissão: c.comissao,
     }));
-    exportCsv(rows, `comissoes_${mesLabel.replace(/\s/g, "_")}.csv`);
+    exportToCsv(rows, `comissoes_${mesLabel.replace(/\s/g, "_")}.csv`);
   };
 
   return (
