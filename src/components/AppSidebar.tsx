@@ -1,7 +1,8 @@
 import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getSlugForPrestador } from "@/utils/lojaPublicaUtils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import logoAgendatize from "@/assets/logo_agendatize.png";
@@ -39,10 +40,20 @@ export function AppSidebar() {
   const { user, signOut } = useAuth();
   const { isAdmin } = useAdminCheck();
   const [linkCopied, setLinkCopied] = useState(false);
+  const [lojaSlug, setLojaSlug] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.id) {
+      getSlugForPrestador(user.id).then(setLojaSlug);
+    }
+  }, [user?.id]);
+
+  const lojaUrl = lojaSlug
+    ? `${window.location.origin}/agendamento/${lojaSlug}`
+    : `${window.location.origin}/agendamento-publico?prestador=${user?.id}`;
 
   const handleCopyLink = () => {
-    const link = `${window.location.origin}/agendamento-publico?prestador=${user?.id}`;
-    navigator.clipboard.writeText(link);
+    navigator.clipboard.writeText(lojaUrl);
     setLinkCopied(true);
     toast.success("Link copiado!");
     setTimeout(() => setLinkCopied(false), 2000);
@@ -128,7 +139,7 @@ export function AppSidebar() {
               variant="ghost"
               size="sm"
               className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
-              onClick={() => window.open(`/agendamento-publico?prestador=${user?.id}`, "_blank")}>
+              onClick={() => window.open(lojaSlug ? `/agendamento/${lojaSlug}` : `/agendamento-publico?prestador=${user?.id}`, "_blank")}>
 
                 <Store className="h-4 w-4" />
                 Visualizar Loja
