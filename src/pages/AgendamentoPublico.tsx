@@ -346,14 +346,11 @@ export default function AgendamentoPublico() {
     from.setHours(0, 0, 0, 0);
     const to = addDays(from, 30);
     
-    supabase
-      .from("agendamentos")
-      .select("data_hora, data_fim, profissional_id, status")
-      .eq("prestador_id", resolvedPrestadorId)
-      .gte("data_hora", from.toISOString())
-      .lte("data_hora", to.toISOString())
-      .neq("status", "cancelado")
-      .then(({ data }) => {
+    (supabase.rpc as any)("get_slots_for_date", {
+      p_prestador_id: resolvedPrestadorId,
+      p_date_start: from.toISOString(),
+      p_date_end: to.toISOString(),
+    }).then(({ data }: any) => {
         const allAg = data || [];
         const map: Record<string, number> = {};
         for (let i = 0; i <= 30; i++) {
