@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getWeekDayName } from "@/utils/dateUtils";
-import { Save, Loader2 } from "lucide-react";
+import { Save, Loader2, User } from "lucide-react";
 
 interface DayConfig {
   id?: string;
@@ -34,25 +35,51 @@ const defaultDay = (dia: number): DayConfig => ({
   tem_intervalo: true,
 });
 
+interface Profissional {
+  id: string;
+  nome: string;
+}
+
 export default function HorariosTab() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [days, setDays] = useState<DayConfig[]>(Array.from({ length: 7 }, (_, i) => defaultDay(i)));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profissionais, setProfissionais] = useState<Profissional[]>([]);
+  const [selectedProfId, setSelectedProfId] = useState<string | null>(null);
 
+  // Load profissionais
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profissionais")
+      .select("id, nome")
+      .eq("owner_id", user.id)
+      .eq("ativo", true)
+      .then(({ data }) => setProfissionais(data || []));
+  }, [user]);
+
+  // Load horários for selected context
   useEffect(() => {
     if (!user) { setLoading(false); return; }
-    const loadHorarios = async () => {
-      const { data } = await supabase
-        .from("configuracao_horario")
-        .select("*")
-        .eq("prestador_id", user.id)
-        .is("profissional_id", null);
+    setLoading(true);
 
+    const query = supabase
+      .from("configuracao_horario")
+      .select("*")
+      .eq("prestador_id", user.id);
+
+    if (selectedProfId) {
+      query.eq("profissional_id", selectedProfId);
+    } else {
+      query.is("profissional_id", null);
+    }
+
+    query.then(async ({ data }) => {
       if (data && data.length > 0) {
-        setDays((prev) =>
-          prev.map((d) => {
+        setDays(
+          Array.from({ length: 7 }, (_, i) => defaultDay(i)).map((d) => {
             const found = data.find((r) => r.dia_semana === d.dia_semana);
             if (!found) return d;
             return {
@@ -68,8 +95,8 @@ export default function HorariosTab() {
             };
           })
         );
-      } else {
-        // Auto-create default schedule so public booking has available slots
+      } else if (!selectedProfId) {
+        // Auto-create default schedule for prestador
         const defaults = Array.from({ length: 7 }, (_, i) => ({
           prestador_id: user.id,
           dia_semana: i,
@@ -93,11 +120,13 @@ export default function HorariosTab() {
             })
           );
         }
+      } else {
+        // No custom schedule for this professional - show defaults
+        setDays(Array.from({ length: 7 }, (_, i) => defaultDay(i)));
       }
       setLoading(false);
-    };
-    loadHorarios();
-  }, [user]);
+    });
+  }, [user, selectedProfId]);
 
   const update = (idx: number, partial: Partial<DayConfig>) =>
     setDays((d) => d.map((item, i) => (i === idx ? { ...item, ...partial } : item)));
@@ -117,7 +146,7 @@ export default function HorariosTab() {
             intervalo_inicio: d.tem_intervalo ? d.intervalo_inicio : null,
             intervalo_fim: d.tem_intervalo ? d.intervalo_fim : null,
             tempo_buffer: d.tempo_buffer,
-            profissional_id: null,
+            profissional_id: selectedProfId || null,
           };
           if (d.id) {
             return supabase.from("configuracao_horario").update(payload).eq("id", d.id);
@@ -138,6 +167,34 @@ export default function HorariosTab() {
 
   return (
     <div className="space-y-4">
+      {/* Professional selector */}
+      {profissionais.length > 0 && (
+        <Card className="border-0 shadow-md">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <User className="h-4 w-4 text-muted-foreground" />
+              <Label className="text-sm font-medium">Configurar horários de:</Label>
+              <Select value={selectedProfId || "geral"} onValueChange={(v) => setSelectedProfId(v === "geral" ? null : v)}>
+                <SelectTrigger className="w-[220px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="geral">📋 Horário Padrão (Geral)</SelectItem>
+                  {profissionais.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>👤 {p.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {selectedProfId && (
+              <p className="text-xs text-muted-foreground mt-2 ml-7">
+                Horários personalizados para este profissional. Se não configurado, usará o horário padrão.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {days.map((d, idx) => (
           <Card key={d.dia_semana} className={`border-0 shadow-md transition-colors ${d.ativo ? "bg-primary/5 border-l-4 border-l-primary" : "bg-muted/30"}`}>
