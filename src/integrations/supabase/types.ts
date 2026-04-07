@@ -264,6 +264,7 @@ export type Database = {
           prestador_info: Json | null
           profissionais: Json | null
           servicos: Json | null
+          slug: string | null
           updated_at: string
         }
         Insert: {
@@ -277,6 +278,7 @@ export type Database = {
           prestador_info?: Json | null
           profissionais?: Json | null
           servicos?: Json | null
+          slug?: string | null
           updated_at?: string
         }
         Update: {
@@ -290,6 +292,7 @@ export type Database = {
           prestador_info?: Json | null
           profissionais?: Json | null
           servicos?: Json | null
+          slug?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -527,6 +530,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_slug: { Args: { input_text: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
