@@ -1,30 +1,52 @@
 
 
-# Upload de Múltiplas Imagens por Serviço (máx. 5)
+# Adicionar Categorias nos Serviços
 
 ## O que muda
 
-- O modal de criação/edição de serviço passa a permitir upload de até 5 imagens (1 principal + 4 adicionais)
-- As imagens adicionais são salvas no campo `imagens_adicionais` (já existe na tabela `servicos`)
-- Na página de detalhes do serviço, as imagens aparecem como carrossel/banner (componente já existente `ServicoDetalhesPublico.tsx` já suporta galeria)
+- O prestador pode atribuir uma categoria a cada serviço (ex: "Cabelo", "Barba", "Unhas", "Maquiagem")
+- Na página pública de agendamento, aparece uma barra de filtros por categoria acima dos cards de serviço
+- O cliente pode filtrar serviços clicando nas categorias; "Todos" mostra tudo
+
+---
 
 ## Detalhes Técnicos
 
-### Alterações em `src/components/servicos/ServicoModal.tsx`
+### 1. Migração de banco de dados
 
-- Adicionar state `imagensAdicionais: string[]` inicializado com `servico?.imagens_adicionais || []`
-- Após a área de upload da imagem principal, adicionar seção "Imagens adicionais" com:
-  - Grid de thumbnails das imagens já enviadas (com botão X para remover cada uma)
-  - Botão "Adicionar imagem" que abre file input (desabilitado quando total = 5)
-  - Contador visual: "X de 5 imagens"
-- Nova função `handleAdditionalImageUpload` que faz upload para o bucket `servicos` e adiciona a URL ao array
-- Nova função `removeAdditionalImage` que remove do array e opcionalmente deleta do storage
-- No `handleSave`: incluir `imagens_adicionais: imagensAdicionais` no payload
-- Contar imagem principal + adicionais para o limite de 5
+Adicionar coluna `categoria` (text, nullable) na tabela `servicos`:
+
+```sql
+ALTER TABLE public.servicos ADD COLUMN categoria text DEFAULT NULL;
+```
+
+Sem necessidade de novas tabelas — categorias são texto livre no serviço, e a lista distinta é derivada dinamicamente.
+
+### 2. Atualizar `sync_loja_publica`
+
+A função já copia todos os campos de `servicos` para o JSON da `loja_publica`, então o campo `categoria` será automaticamente incluído.
+
+### 3. `ServicoModal.tsx` — Campo de categoria no modal do prestador
+
+- Adicionar state `categoria` e campo `Input` com sugestões (datalist HTML) baseadas nas categorias já usadas pelo prestador
+- Incluir `categoria` no payload de save
+- Placeholder: "Ex: Cabelo, Barba, Unhas..."
+
+### 4. `AgendamentoPublico.tsx` — Filtro por categoria na página pública
+
+- Extrair categorias únicas dos serviços ativos: `const categorias = [...new Set(servicos.filter(s => s.categoria).map(s => s.categoria))]`
+- Renderizar barra de chips/badges clicáveis acima do grid de cards (com "Todos" como primeiro)
+- State `categoriaFiltro` para filtrar os cards exibidos
+- Só exibir a barra se houver pelo menos 2 categorias distintas
+
+### 5. `Servicos.tsx` — Filtro na página interna do prestador
+
+- Adicionar filtro de categoria similar ao da página pública, ao lado do campo de busca existente
 
 ### Arquivos
 
-- **Editado**: `src/components/servicos/ServicoModal.tsx` (upload múltiplo + gestão de imagens)
-- Nenhuma migração necessária (`imagens_adicionais text[]` já existe na tabela)
-- `ServicoDetalhesPublico.tsx` já renderiza galeria com `imagens_adicionais` -- nenhuma alteração necessária
+- **Migração**: adicionar coluna `categoria` em `servicos`
+- **Editado**: `src/components/servicos/ServicoModal.tsx` (campo categoria)
+- **Editado**: `src/pages/AgendamentoPublico.tsx` (barra de filtros)
+- **Editado**: `src/pages/Servicos.tsx` (filtro opcional)
 
