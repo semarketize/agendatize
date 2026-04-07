@@ -1,61 +1,73 @@
-# Melhorias de Conversão na Página de Agendamento
+# Melhorias de Design — Loja Pública de Agendamentos
 
-## Diagnóstico do Fluxo Atual
+## Objetivo
 
-O wizard tem 5 etapas (Serviço → Profissional → Data/Hora → Dados → Confirmar). As principais barreiras de conversão identificadas:
-
-1. **Pular profissional quando há só 1 ou nenhum** — etapa desnecessária causa abandono
-2. **Calendário não mostra feedback visual de disponibilidade** — usuário clica em datas sem saber se tem horário
-3. **Formulário de dados pede tudo de uma vez** — parece pesado, campo de observações e cupom distraem
-4. **Sem indicador de progresso textual** ("Etapa 2 de 5")
-5. **Sem resumo flutuante** — usuário esquece o que escolheu
-6. **Botão de confirmar não transmite urgência/segurança**
-7. **Sem auto-advance** — após selecionar serviço/profissional, precisa clicar "Continuar" manualmente
+Elevar o visual da página pública para um nível profissional com animações refinadas, melhor hierarquia visual, glassmorphism e micro-interações.
 
 ## Melhorias Propostas
 
-### 1. Auto-advance inteligente
+### 1. Banner e Profile Card
 
-Quando o usuário seleciona um serviço e clica "Agendar Agora", já avança. Adicionar auto-advance também ao selecionar profissional (após 400ms de delay visual para feedback). Se houver apenas 1 profissional ou nenhum, pular a etapa 1 automaticamente.
+- Profile card com glassmorphism (`backdrop-blur-xl bg-white/80`) e borda sutil
+- Badge "Online" animado com pulse no dot verde
 
-### 2. Indicadores de disponibilidade no calendário
+### 2. Stepper Redesenhado
 
-Adicionar dots coloridos nos dias do calendário que têm horários disponíveis. Pré-calcular slots para os próximos 7 dias ao carregar a etapa e mostrar:
+- Linha de progresso com gradiente animado em vez de cor sólida
+- Steps completados com animação de checkmark (spring)
+- Step atual com ring pulsante (`animate-pulse` no ring externo)
 
-- Verde = muitos horários
-- Amarelo = poucos horários  
-- Sem dot = sem horário
+### 3. Cards de Serviço
 
-### 3. Resumo flutuante compacto (sticky)
+- Hover com elevação suave e borda gradiente (`hover:shadow-2xl`)
+- Overlay gradiente sutil na imagem
+- Badge de preço com fundo glassmorphism
+- Animação staggered na listagem (cada card entra com delay de 100ms)
+- Efeito de seleção: borda gradiente animada + scale
 
-Uma barra fina fixada no topo do conteúdo mostrando: "Corte Masculino · João · 15 Abr 14:00 · R$45" — cresce conforme o usuário avança nas etapas. Dá confiança e contexto.
+### 4. Cards de Profissional
 
-### 4. Formulário simplificado com campos inteligentes
+- Estado selecionado com glow sutil (`box-shadow` com cor primária)
 
-- Nome e telefone em destaque (obrigatórios)
-- Email, observações e cupom em seção colapsável "Mais opções" — reduz carga visual
-- Máscara de telefone já aplicada (já existe)
+### 5. Calendário e Horários
 
-### 5. Contador de etapa textual
+- Card do calendário com borda sutil e sombra mais profissional
+- Slots de horário com hover gradiente
+- Slot selecionado com glow e scale
+- Animação de entrada dos slots em grid (stagger)
 
-Adicionar "Etapa 2 de 5" abaixo do stepper visual para reforçar progresso.
+### 6. Formulário (Step 3)
 
-### 7. Animação de sucesso na seleção
+- Inputs com focus ring gradiente
+- Card com divisória visual entre seções
+- Animação suave ao expandir "Mais opções"
 
-Ao selecionar um item (serviço, profissional, horário), aplicar um micro-feedback visual (scale bounce + checkmark) antes de avançar.
+### 7. Confirmação (Step 4)
+
+- Card de resumo com fundo gradiente sutil
+- Ícones com background gradiente em vez de cor sólida
+- Botão de confirmar com gradiente animado (shimmer effect)
+- Texto de segurança com ícone animado
+
+### 8. Elementos Globais
+
+- Background com padrão de grid/dots sutil via CSS
+- Sticky summary com glassmorphism melhorado
+- Transições entre steps com spring physics mais refinadas
 
 ## Alterações por Arquivo
 
 
-| Arquivo                            | Mudança                                                                                                                                                                                                                                                                                      |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/AgendamentoPublico.tsx` | Auto-advance ao selecionar profissional; pular etapa profissional se não aplicável; resumo flutuante sticky; reorganizar step 3 com seção colapsável para campos opcionais; adicionar texto "Etapa X de Y"; melhorar botão de confirmação com texto de confiança; micro-animações de seleção |
-| `src/components/ui/calendar.tsx`   | Adicionar suporte a `modifiers` para renderizar dots de disponibilidade em dias específicos                                                                                                                                                                                                  |
+| Arquivo                            | Mudança                                                                                                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/pages/AgendamentoPublico.tsx` | Aplicar glassmorphism nos cards, staggered animations, banner decorativo, stepper com gradiente animado, hover effects nos cards, glow nos estados selecionados, shimmer no botão de confirmar, grid pattern no background, FAB com animação de entrada |
+| `src/index.css`                    | Adicionar keyframes para shimmer, pulse-ring e grid pattern background                                                                                                                                                                                  |
 
 
-## Impacto Esperado
+## Detalhes Técnicos
 
-- Redução de 1 etapa para lojas com 0-1 profissionais (maioria dos pequenos negócios)
-- Menos fricção no formulário com campos opcionais ocultos
-- Mais confiança com resumo visível e texto de segurança
-- Feedback imediato reduz sensação de "formulário longo"
+- Usar `framer-motion` (já instalado) para stagger, spring e layout animations
+- CSS custom properties para gradientes dinâmicos baseados na `corPrimaria`
+- Glassmorphism com `backdrop-blur` + `bg-white/80` (fallback para browsers sem suporte)
+- Shimmer effect via CSS `@keyframes` com `background-position` animado
+- Sem novas dependências
