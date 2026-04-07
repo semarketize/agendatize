@@ -39,9 +39,9 @@ export default function Relatorios() {
       Atendimentos: c.totalAtendimentos,
       Faturamento: c.faturamento,
       Tipo: c.tipoPagamento === "percentual" ? `${c.percentualComissao}%` : `R$${c.valorFixo}`,
-      Comissão: c.comissao,
+      "Comissão": c.comissao,
     }));
-    exportToCsv(rows, `comissoes_${mesLabel.replace(/\s/g, "_")}.csv`);
+    exportToCsv(`comissoes_${mesLabel.replace(/\s/g, "_")}`, rows);
   };
 
   return (
