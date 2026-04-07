@@ -580,7 +580,7 @@ export default function AgendamentoPublico() {
 
       {/* ========== STICKY SUMMARY ========== */}
       {step > 0 && summaryParts.length > 0 && (
-        <div className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm border-b border-border shadow-sm">
+        <div className="sticky top-0 z-30 glassmorphism border-b border-white/20 shadow-sm">
           <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-foreground overflow-x-auto whitespace-nowrap">
               {summaryParts.map((part, i) => (
