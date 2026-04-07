@@ -1,73 +1,30 @@
-# Melhorias de Design — Loja Pública de Agendamentos
+
+
+# Reconhecimento de Cliente por Telefone
 
 ## Objetivo
+Quando o cliente digitar o telefone no Step 3, o sistema busca automaticamente seus dados anteriores (nome, email) e últimos agendamentos na loja, pré-preenchendo o formulário e mostrando um histórico resumido. Os dados ficam salvos no localStorage para agilizar visitas futuras.
 
-Elevar o visual da página pública para um nível profissional com animações refinadas, melhor hierarquia visual, glassmorphism e micro-interações.
+## Como funciona
 
-## Melhorias Propostas
+1. **localStorage**: Ao completar um agendamento, salvar `{ telefone, nome, email }` no localStorage com chave `cliente_dados_{prestadorId}`
+2. **Auto-preenchimento ao entrar no Step 3**: Se existir dados no localStorage, pré-preencher nome, telefone e email automaticamente
+3. **Busca no banco ao digitar telefone**: Quando o campo telefone tiver 15+ caracteres (formato completo), buscar na tabela `agendamentos` os últimos agendamentos daquele telefone naquele prestador — puxar nome e email do mais recente para pré-preencher
+4. **Histórico resumido**: Mostrar um card compacto "Bem-vindo de volta!" com os últimos 3 agendamentos (serviço, data, status) para dar confiança ao cliente
 
-### 1. Banner e Profile Card
+## Alterações
 
-- Profile card com glassmorphism (`backdrop-blur-xl bg-white/80`) e borda sutil
-- Badge "Online" animado com pulse no dot verde
-
-### 2. Stepper Redesenhado
-
-- Linha de progresso com gradiente animado em vez de cor sólida
-- Steps completados com animação de checkmark (spring)
-- Step atual com ring pulsante (`animate-pulse` no ring externo)
-
-### 3. Cards de Serviço
-
-- Hover com elevação suave e borda gradiente (`hover:shadow-2xl`)
-- Overlay gradiente sutil na imagem
-- Badge de preço com fundo glassmorphism
-- Animação staggered na listagem (cada card entra com delay de 100ms)
-- Efeito de seleção: borda gradiente animada + scale
-
-### 4. Cards de Profissional
-
-- Estado selecionado com glow sutil (`box-shadow` com cor primária)
-
-### 5. Calendário e Horários
-
-- Card do calendário com borda sutil e sombra mais profissional
-- Slots de horário com hover gradiente
-- Slot selecionado com glow e scale
-- Animação de entrada dos slots em grid (stagger)
-
-### 6. Formulário (Step 3)
-
-- Inputs com focus ring gradiente
-- Card com divisória visual entre seções
-- Animação suave ao expandir "Mais opções"
-
-### 7. Confirmação (Step 4)
-
-- Card de resumo com fundo gradiente sutil
-- Ícones com background gradiente em vez de cor sólida
-- Botão de confirmar com gradiente animado (shimmer effect)
-- Texto de segurança com ícone animado
-
-### 8. Elementos Globais
-
-- Background com padrão de grid/dots sutil via CSS
-- Sticky summary com glassmorphism melhorado
-- Transições entre steps com spring physics mais refinadas
-
-## Alterações por Arquivo
-
-
-| Arquivo                            | Mudança                                                                                                                                                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/AgendamentoPublico.tsx` | Aplicar glassmorphism nos cards, staggered animations, banner decorativo, stepper com gradiente animado, hover effects nos cards, glow nos estados selecionados, shimmer no botão de confirmar, grid pattern no background, FAB com animação de entrada |
-| `src/index.css`                    | Adicionar keyframes para shimmer, pulse-ring e grid pattern background                                                                                                                                                                                  |
-
+| Arquivo | Mudança |
+|---|---|
+| `src/pages/AgendamentoPublico.tsx` | Adicionar lógica de localStorage para salvar/recuperar dados do cliente; adicionar efeito que busca agendamentos anteriores por telefone+prestador_id ao digitar; mostrar card de "cliente reconhecido" com histórico; pré-preencher campos nome/email |
 
 ## Detalhes Técnicos
 
-- Usar `framer-motion` (já instalado) para stagger, spring e layout animations
-- CSS custom properties para gradientes dinâmicos baseados na `corPrimaria`
-- Glassmorphism com `backdrop-blur` + `bg-white/80` (fallback para browsers sem suporte)
-- Shimmer effect via CSS `@keyframes` com `background-position` animado
-- Sem novas dependências
+- Chave localStorage: `cliente_dados_{prestadorId}` com `JSON.stringify({ telefone, nome, email })`
+- Query no banco: `SELECT cliente_nome, cliente_email, data_hora, status, servico_id FROM agendamentos WHERE prestador_id = X AND cliente_telefone = Y ORDER BY data_hora DESC LIMIT 3`
+- Debounce de 500ms na busca por telefone para evitar queries excessivas
+- A busca é feita via Supabase client (tabela `agendamentos` já tem RLS public SELECT)
+- O join com `servicos(nome)` traz o nome do serviço para exibir no histórico
+- Ao confirmar agendamento com sucesso, atualizar localStorage com dados mais recentes
+- Card de reconhecimento com animação `framer-motion` (fade in + slide up)
+
