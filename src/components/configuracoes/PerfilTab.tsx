@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +23,9 @@ interface ProfileData {
   facebook: string;
   logo_url: string;
   banner_url: string;
+  politica_cancelamento: string;
+  termos_uso: string;
+  politica_privacidade: string;
 }
 
 const empty: ProfileData = {
@@ -34,6 +38,9 @@ const empty: ProfileData = {
   facebook: "",
   logo_url: "",
   banner_url: "",
+  politica_cancelamento: "24h",
+  termos_uso: "",
+  politica_privacidade: "",
 };
 
 export default function PerfilTab() {
@@ -51,7 +58,7 @@ export default function PerfilTab() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url")
+      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url, politica_cancelamento, termos_uso, politica_privacidade")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
