@@ -155,7 +155,7 @@ export default function PerfilTab() {
                 </Button>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">JPG/PNG, comprimida automaticamente</p>
+            <p className="text-xs text-muted-foreground">Recomendado: 800x800px · JPG/PNG, comprimida automaticamente</p>
           </div>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
         </div>

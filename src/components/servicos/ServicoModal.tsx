@@ -174,6 +174,7 @@ export default function ServicoModal({ open, onOpenChange, servico }: Props) {
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <Upload className="h-8 w-8" />
                     <span className="text-sm">Arraste ou clique para enviar</span>
+                    <span className="text-xs">Recomendado: 800x450px (16:9)</span>
                   </div>
                 )}
                 {uploading && <Loader2 className="h-5 w-5 animate-spin mx-auto mt-2" />}

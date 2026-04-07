@@ -187,7 +187,7 @@ export default function Onboarding() {
                         <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                           {form.logo_url ? "Trocar Logo" : "Enviar Logo"}
                         </Button>
-                        <p className="text-xs text-muted-foreground mt-1">Opcional · JPG/PNG</p>
+                        <p className="text-xs text-muted-foreground mt-1">Recomendado: 800x800px · JPG/PNG</p>
                       </div>
                       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogo} />
                     </div>

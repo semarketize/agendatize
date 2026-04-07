@@ -133,6 +133,7 @@ export default function ProfissionalModal({ open, onOpenChange, profissional }: 
                   <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <Upload className="h-6 w-6" />
                     <span className="text-sm">Enviar foto</span>
+                    <span className="text-xs">Recomendado: 400x400px</span>
                   </div>
                 )}
                 {uploading && <Loader2 className="h-5 w-5 animate-spin mx-auto mt-2" />}
