@@ -522,6 +522,7 @@ export type Database = {
       servicos: {
         Row: {
           ativo: boolean | null
+          categoria: string | null
           cor: string | null
           created_at: string
           descricao: string | null
@@ -536,6 +537,7 @@ export type Database = {
         }
         Insert: {
           ativo?: boolean | null
+          categoria?: string | null
           cor?: string | null
           created_at?: string
           descricao?: string | null
@@ -550,6 +552,7 @@ export type Database = {
         }
         Update: {
           ativo?: boolean | null
+          categoria?: string | null
           cor?: string | null
           created_at?: string
           descricao?: string | null
