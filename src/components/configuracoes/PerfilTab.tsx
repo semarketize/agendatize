@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { compressImage } from "@/utils/imageCompression";
 import CompressionToast from "@/components/CompressionToast";
-import { Upload, Save, Loader2 } from "lucide-react";
+import { Upload, Save, Loader2, Trash2 } from "lucide-react";
 
 interface ProfileData {
   nome_negocio: string;
@@ -97,6 +97,17 @@ export default function PerfilTab() {
     }
   };
 
+  const removeBanner = async () => {
+    if (!user) return;
+    try {
+      await supabase.storage.from("logos").remove([`${user.id}/banner.jpg`]);
+      setForm((f) => ({ ...f, banner_url: "" }));
+      toast({ title: "Banner removido!" });
+    } catch {
+      toast({ title: "Erro ao remover banner", variant: "destructive" });
+    }
+  };
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
@@ -144,7 +155,14 @@ export default function PerfilTab() {
               <span className="text-white text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity">Alterar Banner</span>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">Recomendado: 1400x470px. Será exibido no topo da página de agendamento.</p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground flex-1">Recomendado: 1400x470px. Será exibido no topo da página de agendamento.</p>
+            {form.banner_url && (
+              <Button variant="destructive" size="sm" onClick={removeBanner} type="button">
+                <Trash2 className="h-4 w-4 mr-1" /> Remover Banner
+              </Button>
+            )}
+          </div>
           <input ref={bannerRef} type="file" accept="image/*" className="hidden" onChange={handleBanner} />
         </div>
 
