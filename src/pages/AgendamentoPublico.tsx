@@ -20,8 +20,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2, Clock, User, CheckCircle2, ChevronLeft, ChevronRight,
   Scissors, Calendar as CalendarIcon, Tag, MessageCircle, ClipboardList,
-  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown, Star
+  MapPin, Phone, Mail, Info, ExternalLink, ShieldCheck, ChevronDown, Star, Eye
 } from "lucide-react";
+import ServicoDetalhesPublico from "@/components/servicos/ServicoDetalhesPublico";
 
 interface LojaData {
   prestador_id: string;
