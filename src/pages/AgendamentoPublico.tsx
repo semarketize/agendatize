@@ -390,11 +390,10 @@ export default function AgendamentoPublico() {
     setCupomLoading(true);
     try {
       const { data, error } = await supabase
-        .from("cupons")
-        .select("*")
-        .eq("prestador_id", resolvedPrestadorId)
-        .eq("codigo", cupomCodigo.trim().toUpperCase())
-        .eq("ativo", true)
+        .rpc("validate_cupom", {
+          p_prestador_id: resolvedPrestadorId,
+          p_codigo: cupomCodigo.trim(),
+        })
         .maybeSingle();
 
       if (error || !data) {
