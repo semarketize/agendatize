@@ -459,9 +459,7 @@ export default function AgendamentoPublico() {
       if (error) throw error;
 
       if (cupomAplicado) {
-        await supabase.from("cupons").update({
-          usos_atuais: (cupomAplicado.usos_atuais || 0) + 1,
-        }).eq("id", cupomAplicado.id);
+        await supabase.rpc("increment_cupom_uso", { p_cupom_id: cupomAplicado.id });
       }
 
       // Save client data to localStorage for future visits
