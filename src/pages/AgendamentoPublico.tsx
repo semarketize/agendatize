@@ -390,11 +390,10 @@ export default function AgendamentoPublico() {
     setCupomLoading(true);
     try {
       const { data, error } = await supabase
-        .from("cupons")
-        .select("*")
-        .eq("prestador_id", resolvedPrestadorId)
-        .eq("codigo", cupomCodigo.trim().toUpperCase())
-        .eq("ativo", true)
+        .rpc("validate_cupom", {
+          p_prestador_id: resolvedPrestadorId,
+          p_codigo: cupomCodigo.trim(),
+        })
         .maybeSingle();
 
       if (error || !data) {
@@ -460,9 +459,7 @@ export default function AgendamentoPublico() {
       if (error) throw error;
 
       if (cupomAplicado) {
-        await supabase.from("cupons").update({
-          usos_atuais: (cupomAplicado.usos_atuais || 0) + 1,
-        }).eq("id", cupomAplicado.id);
+        await supabase.rpc("increment_cupom_uso", { p_cupom_id: cupomAplicado.id });
       }
 
       // Save client data to localStorage for future visits

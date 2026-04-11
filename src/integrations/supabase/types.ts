@@ -640,6 +640,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_cupom_uso: { Args: { p_cupom_id: string }; Returns: undefined }
       submit_review: {
         Args: { p_comentario?: string; p_nota: number; p_token: string }
         Returns: boolean
@@ -647,6 +648,19 @@ export type Database = {
       sync_loja_publica: {
         Args: { p_prestador_id: string }
         Returns: undefined
+      }
+      validate_cupom: {
+        Args: { p_codigo: string; p_prestador_id: string }
+        Returns: {
+          ativo: boolean
+          codigo: string
+          data_validade: string
+          id: string
+          tipo_desconto: Database["public"]["Enums"]["tipo_desconto"]
+          usos_atuais: number
+          usos_maximos: number
+          valor_desconto: number
+        }[]
       }
     }
     Enums: {
