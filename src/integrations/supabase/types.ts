@@ -640,6 +640,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_cupom_uso: { Args: { p_cupom_id: string }; Returns: undefined }
       submit_review: {
         Args: { p_comentario?: string; p_nota: number; p_token: string }
         Returns: boolean
