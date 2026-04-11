@@ -1,114 +1,48 @@
 
 
-# Auditoria Completa de Row Level Security (RLS)
+# Configurar CORS nas Edge Functions
 
-## Estado Atual: RLS já está ATIVO em todas as tabelas
+## O que será feito
 
-O linter do banco de dados confirma que **todas as 13 tabelas já possuem RLS habilitado**. Nenhuma tabela está desprotegida. A seguir, o mapeamento detalhado de cada tabela com suas políticas e avaliação.
+Restringir o header `Access-Control-Allow-Origin` nas duas Edge Functions (`generate-description` e `admin-manage-user`) para aceitar apenas os domínios da sua aplicação, em vez de `*` (qualquer site).
 
----
+## Domínios permitidos
 
-## Mapa de Políticas por Tabela
+- `https://bloom-calendar-app.lovable.app` (site publicado)
+- `https://id-preview--f6de869f-a47c-41e2-ab17-7c7b436fd803.lovable.app` (preview)
+- `http://localhost:8080` (desenvolvimento local)
 
-### 1. `profiles` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| SELECT | Dono ou Admin | `auth.uid() = id OR has_role(admin)` |
-| INSERT | Dono | `auth.uid() = id` |
-| UPDATE | Dono | `auth.uid() = id` |
-| DELETE | Ninguém | Sem política |
+## Mudanças
 
-**Avaliação**: Seguro. Dados pessoais protegidos.
+### 1. `supabase/functions/generate-description/index.ts`
 
-### 2. `agendamentos` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| ALL (CRUD) | Dono ou Admin | `auth.uid() = prestador_id OR has_role(admin)` |
-| INSERT | Público | Validação de campos obrigatórios |
+Substituir `"Access-Control-Allow-Origin": "*"` por uma função que verifica se a `Origin` da requisição está na lista de domínios permitidos e retorna apenas essa origin no header. Se a origin não for reconhecida, a resposta não incluirá o header, bloqueando o acesso via navegador.
 
-**Avaliação**: Público pode criar agendamentos (necessário para booking). SELECT público removido — acesso via RPC `get_slots_for_date`. Cancelamento via RPC `cancel_by_token`.
+### 2. `supabase/functions/admin-manage-user/index.ts`
 
-### 3. `avaliacoes` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| ALL | Dono ou Admin | `auth.uid() = prestador_id OR has_role(admin)` |
-| SELECT | Público | `true` (exibir avaliações na loja) |
+Mesma alteração: verificar a origin contra a lista de domínios permitidos.
 
-**Avaliação**: INSERT público removido — inserção via RPC `submit_review` com validação de token.
+### Padrão de código
 
-### 4. `servicos` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| SELECT | Dono/Admin + Público | Owner check + `true` para leitura pública |
-| INSERT | Dono | `auth.uid() = prestador_id` |
-| UPDATE | Dono ou Admin | `auth.uid() = prestador_id OR has_role(admin)` |
-| DELETE | Dono ou Admin | Idem |
+```typescript
+const ALLOWED_ORIGINS = [
+  "https://bloom-calendar-app.lovable.app",
+  "https://id-preview--f6de869f-a47c-41e2-ab17-7c7b436fd803.lovable.app",
+  "http://localhost:8080",
+];
 
-**Avaliação**: Leitura pública é intencional (serviços são exibidos na página de agendamento).
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("Origin") || "";
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : "";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, ...",
+    "Vary": "Origin",
+  };
+}
+```
 
-### 5. `profissionais` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| SELECT | Dono ou Admin | `auth.uid() = owner_id OR has_role(admin)` |
-| INSERT/UPDATE/DELETE | Dono (ou Admin) | Owner check |
-
-**Avaliação**: Sem acesso público direto. Dados de profissionais na loja pública vêm do JSON em `loja_publica`.
-
-### 6. `cupons` — ⚠️ Ponto de atenção menor
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| ALL | Dono ou Admin | `auth.uid() = prestador_id OR has_role(admin)` |
-| SELECT | Público | `ativo = true` |
-
-**Avaliação**: Cupons ativos são visíveis publicamente (códigos e valores de desconto). Funcional, mas idealmente deveria ser substituído por uma RPC que valida o código sem expor a lista completa.
-
-### 7. `loja_publica` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| SELECT | Público | `true` (é a vitrine pública) |
-| ALL | Dono | `auth.uid() = prestador_id` |
-
-### 8. `configuracao_horario` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| ALL | Dono ou Admin | Owner check |
-| SELECT | Público | `true` (necessário para calcular horários disponíveis) |
-
-### 9. `bloqueio_horario` — ✅ Correto
-| Operação | Quem pode | Condição |
-|----------|-----------|----------|
-| ALL | Dono ou Admin | Owner check |
-| SELECT | Público | `true` (necessário para booking) |
-
-### 10. `admin_logs` — ✅ Correto
-| Operação | Quem pode |
-|----------|-----------|
-| SELECT/INSERT | Apenas Admin |
-| UPDATE/DELETE | Ninguém |
-
-### 11. `user_roles` — ✅ Correto
-| Operação | Quem pode |
-|----------|-----------|
-| SELECT | Dono (próprios roles) |
-| ALL | Admin |
-
-### 12. `platform_notifications` — ✅ Correto
-| Operação | Quem pode |
-|----------|-----------|
-| ALL | Admin |
-| SELECT | Qualquer autenticado |
-
-### 13. `platform_settings` — ✅ Correto
-| Operação | Quem pode |
-|----------|-----------|
-| ALL | Admin |
-| SELECT | Qualquer autenticado |
-
----
-
-## Conclusão
-
-**Nenhuma ação é necessária.** Todas as 13 tabelas já têm RLS habilitado com políticas adequadas ao uso da aplicação. Os dados sensíveis (agendamentos com PII, avaliações) já são protegidos por RPCs com `SECURITY DEFINER`.
-
-A única melhoria opcional seria restringir a tabela `cupons` para não expor a lista completa de cupons ativos publicamente (substituir por uma RPC de validação por código). Isso já foi identificado em auditorias anteriores.
+### Arquivos editados
+- `supabase/functions/generate-description/index.ts`
+- `supabase/functions/admin-manage-user/index.ts`
 
