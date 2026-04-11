@@ -648,6 +648,19 @@ export type Database = {
         Args: { p_prestador_id: string }
         Returns: undefined
       }
+      validate_cupom: {
+        Args: { p_codigo: string; p_prestador_id: string }
+        Returns: {
+          ativo: boolean
+          codigo: string
+          data_validade: string
+          id: string
+          tipo_desconto: Database["public"]["Enums"]["tipo_desconto"]
+          usos_atuais: number
+          usos_maximos: number
+          valor_desconto: number
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "user"
