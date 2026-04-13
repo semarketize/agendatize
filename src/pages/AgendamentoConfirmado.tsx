@@ -150,130 +150,149 @@ export default function AgendamentoConfirmado() {
   ].filter(Boolean) as { icon: any; label: string; value: string; destructive?: boolean; highlight?: boolean }[];
 
   return (
-    <div className="min-h-screen booking-bg-pattern flex flex-col items-center justify-center p-6" style={{ backgroundColor: corFundo }}>
+    <div className="min-h-screen booking-bg-pattern flex flex-col items-center justify-center p-4" style={{ backgroundColor: corFundo }}>
       <ConfettiCanvas />
 
-      {/* Badge */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-      >
-        <Badge className="mb-4 animate-pulse-ring text-xs px-3 py-1" style={{ backgroundColor: corPrimaria, color: "#fff", border: "none" }}>
-          ✓ Confirmado
-        </Badge>
-      </motion.div>
-
-      {/* Check icon */}
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.2 }}
-        className="mb-5 relative"
-      >
-        <div
-          className="rounded-full p-4"
-          style={{
-            background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}dd)`,
-            boxShadow: `0 0 40px ${corPrimaria}40`,
-          }}
-        >
-          <CheckCircle2 className="h-14 w-14 text-white" />
-        </div>
-      </motion.div>
-
-      {/* Title */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="text-center mb-5"
-      >
-        <h1 className="text-2xl font-bold text-foreground">Agendamento Confirmado!</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Seu horário foi reservado com sucesso. Confira os detalhes abaixo.</p>
-      </motion.div>
-
-      {/* Summary card */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 150, damping: 20, delay: 0.55 }}
-        className="w-full max-w-md glassmorphism rounded-2xl p-5 space-y-0 mb-5"
-        style={{ borderColor: corSecundaria + "30" }}
+        transition={{ type: "spring", stiffness: 150, damping: 20, delay: 0.1 }}
+        className="w-full max-w-md rounded-2xl shadow-lg p-6 space-y-5"
+        style={{ backgroundColor: "#fff" }}
       >
-        {summaryRows.map((row, i) => {
-          const Icon = row.icon;
-          const isLast = row.highlight;
-          return (
-            <motion.div
-              key={row.label}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.65 + i * 0.08 }}
-              className={`flex items-center justify-between py-3 ${!isLast && i < summaryRows.length - 1 ? "border-b border-border/50" : ""} ${isLast ? "pt-3 mt-1" : ""}`}
+        {/* Nome do negócio */}
+        {nomeNegocio && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.15 }}
+            className="text-center text-xs font-medium tracking-wide uppercase text-muted-foreground"
+          >
+            {nomeNegocio}
+          </motion.p>
+        )}
+
+        {/* Badge + Check icon */}
+        <div className="flex flex-col items-center gap-3">
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+            <Badge className="animate-pulse-ring text-xs px-3 py-1" style={{ backgroundColor: corPrimaria, color: "#fff", border: "none" }}>
+              ✓ Confirmado
+            </Badge>
+          </motion.div>
+
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.3 }}
+          >
+            <div
+              className="rounded-full p-3"
+              style={{
+                background: `linear-gradient(135deg, ${corPrimaria}, ${corPrimaria}dd)`,
+                boxShadow: `0 0 30px ${corPrimaria}30`,
+              }}
             >
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Icon className="h-4 w-4" style={isLast ? { color: corPrimaria } : undefined} />
-                <span>{row.label}</span>
-              </div>
-              <span
-                className={`font-medium text-sm ${row.destructive ? "text-destructive" : ""}`}
-                style={isLast ? { color: corPrimaria, fontWeight: 700, fontSize: "1rem" } : undefined}
-              >
-                {row.value}
-              </span>
-            </motion.div>
-          );
-        })}
-      </motion.div>
-
-      {/* Buttons */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.9 }}
-        className="w-full max-w-md space-y-2"
-      >
-        <div className="grid grid-cols-2 gap-2">
-          <Button asChild variant="outline" className="w-full hover:scale-[1.02] transition-transform">
-            <a href={googleCalendarUrl} target="_blank" rel="noopener noreferrer">
-              <Calendar className="h-4 w-4 mr-2" /> Salvar no Calendário
-            </a>
-          </Button>
-
-          {whatsappUrl ? (
-            <Button asChild className="w-full text-white hover:scale-[1.02] transition-transform" style={{ backgroundColor: "#25D366" }}>
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon className="h-5 w-5 mr-2" /> WhatsApp
-              </a>
-            </Button>
-          ) : (
-            <div />
-          )}
+              <CheckCircle2 className="h-10 w-10 text-white" />
+            </div>
+          </motion.div>
         </div>
 
-        {cancelUrl && (
-          <Button asChild variant="outline" className="w-full hover:scale-[1.02] transition-transform">
-            <a href={cancelUrl}>
-              <XCircle className="h-4 w-4 mr-2" /> Cancelar ou Reagendar
-            </a>
-          </Button>
-        )}
-
-        <Button
-          className="w-full hover:scale-[1.02] transition-transform"
-          style={{ backgroundColor: corPrimaria }}
-          onClick={() => navigate(stateLojaSlug ? `/agendamento/${stateLojaSlug}` : `/agendamento-publico?prestador=${prestadorId}`)}
+        {/* Title */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="text-center"
         >
-          <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
-        </Button>
+          <h1 className="text-xl font-bold text-foreground">Agendamento Confirmado!</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Seu horário foi reservado com sucesso.</p>
+        </motion.div>
 
-        {avaliarUrl && (
-          <p className="text-xs text-center text-muted-foreground mt-2">
-            <Star className="h-3 w-3 inline mr-1" />
-            Após o atendimento, <a href={avaliarUrl} className="underline font-medium" style={{ color: corPrimaria }}>avalie aqui</a>.
-          </p>
-        )}
+        {/* Summary rows */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="rounded-xl p-4 space-y-0"
+          style={{ backgroundColor: corFundo, border: `1px solid ${corSecundaria}20` }}
+        >
+          {summaryRows.map((row, i) => {
+            const Icon = row.icon;
+            const isLast = row.highlight;
+            return (
+              <motion.div
+                key={row.label}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.55 + i * 0.07 }}
+                className={`flex items-center justify-between py-2.5 ${!isLast && i < summaryRows.length - 1 ? "border-b border-border/40" : ""} ${isLast ? "pt-2.5 mt-1" : ""}`}
+              >
+                <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <Icon className="h-4 w-4" style={isLast ? { color: corPrimaria } : { color: corSecundaria }} />
+                  <span>{row.label}</span>
+                </div>
+                <span
+                  className={`font-medium text-sm ${row.destructive ? "text-destructive" : ""}`}
+                  style={isLast ? { color: corPrimaria, fontWeight: 700, fontSize: "1rem" } : undefined}
+                >
+                  {row.value}
+                </span>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+
+        {/* Separator */}
+        <div className="border-t border-border/40" />
+
+        {/* Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.8 }}
+          className="space-y-2"
+        >
+          <Button
+            className="w-full hover:scale-[1.02] transition-transform"
+            style={{ backgroundColor: corPrimaria }}
+            onClick={() => navigate(stateLojaSlug ? `/agendamento/${stateLojaSlug}` : `/agendamento-publico?prestador=${prestadorId}`)}
+          >
+            <CalendarPlus className="h-4 w-4 mr-2" /> Agendar outro serviço
+          </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button asChild variant="outline" size="sm" className="w-full text-xs">
+              <a href={googleCalendarUrl} target="_blank" rel="noopener noreferrer">
+                <Calendar className="h-3.5 w-3.5 mr-1.5" /> Calendário
+              </a>
+            </Button>
+
+            {whatsappUrl ? (
+              <Button asChild size="sm" className="w-full text-white text-xs" style={{ backgroundColor: "#25D366" }}>
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <WhatsAppIcon className="h-4 w-4 mr-1.5" /> WhatsApp
+                </a>
+              </Button>
+            ) : (
+              <div />
+            )}
+          </div>
+
+          {cancelUrl && (
+            <Button asChild variant="ghost" size="sm" className="w-full text-xs text-muted-foreground">
+              <a href={cancelUrl}>
+                <XCircle className="h-3.5 w-3.5 mr-1.5" /> Cancelar ou Reagendar
+              </a>
+            </Button>
+          )}
+
+          {avaliarUrl && (
+            <p className="text-xs text-center text-muted-foreground pt-1">
+              <Star className="h-3 w-3 inline mr-1" />
+              Após o atendimento, <a href={avaliarUrl} className="underline font-medium" style={{ color: corPrimaria }}>avalie aqui</a>.
+            </p>
+          )}
+        </motion.div>
       </motion.div>
     </div>
   );
