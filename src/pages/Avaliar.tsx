@@ -23,6 +23,8 @@ export default function Avaliar() {
   const [submitted, setSubmitted] = useState(false);
   const [alreadyReviewed, setAlreadyReviewed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [corPrimaria, setCorPrimaria] = useState("#3b82f6");
+  const [corFundo, setCorFundo] = useState("#f8fafc");
 
   useEffect(() => {
     if (!token) return;
@@ -54,13 +56,16 @@ export default function Avaliar() {
         return;
       }
 
-      const [svcRes, profRes] = await Promise.all([
+      const [svcRes, profRes, profileRes] = await Promise.all([
         supabase.from("servicos").select("nome, preco, duracao").eq("id", ag.servico_id).maybeSingle(),
         ag.profissional_id ? supabase.from("profissionais").select("nome").eq("id", ag.profissional_id).maybeSingle() : Promise.resolve({ data: null }),
+        supabase.from("profiles").select("cor_primaria, cor_fundo").eq("id", ag.prestador_id).maybeSingle(),
       ]);
 
       setServico(svcRes.data);
       setProfissionalNome(profRes.data?.nome || null);
+      setCorPrimaria(profileRes.data?.cor_primaria || "#3b82f6");
+      setCorFundo(profileRes.data?.cor_fundo || "#f8fafc");
       setLoading(false);
     })();
   }, [token]);
@@ -90,7 +95,7 @@ export default function Avaliar() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: corFundo }}>
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -106,8 +111,8 @@ export default function Avaliar() {
 
   if (alreadyReviewed) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
-        <CheckCircle2 className="h-12 w-12 text-primary" />
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center gap-4" style={{ backgroundColor: corFundo }}>
+        <CheckCircle2 className="h-12 w-12" style={{ color: corPrimaria }} />
         <p className="text-lg font-medium text-foreground">Você já avaliou este atendimento. Obrigado!</p>
       </div>
     );
@@ -115,9 +120,9 @@ export default function Avaliar() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center gap-4" style={{ backgroundColor: corFundo }}>
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }}>
-          <CheckCircle2 className="h-16 w-16 text-primary" />
+          <CheckCircle2 className="h-16 w-16" style={{ color: corPrimaria }} />
         </motion.div>
         <h1 className="text-2xl font-bold text-foreground">Obrigado pela sua avaliação!</h1>
         <p className="text-muted-foreground">Sua opinião ajuda a melhorar nossos serviços.</p>
@@ -126,7 +131,7 @@ export default function Avaliar() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6">
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ backgroundColor: corFundo }}>
       <Card className="w-full max-w-md border-0 shadow-xl">
         <CardHeader className="text-center">
           <CardTitle>Avalie seu atendimento</CardTitle>
@@ -162,13 +167,13 @@ export default function Avaliar() {
                   onClick={() => setNota(i)}
                   className="transition-transform hover:scale-110"
                 >
-                  <Star
-                    className={`h-10 w-10 transition-colors ${
-                      i <= (hoverNota || nota)
-                        ? "fill-yellow-400 text-yellow-400"
-                        : "text-muted-foreground/30"
-                    }`}
-                  />
+                    <Star
+                      className={`h-10 w-10 transition-colors ${
+                        i <= (hoverNota || nota)
+                          ? "fill-yellow-400 text-yellow-400"
+                          : "text-muted-foreground/30"
+                      }`}
+                    />
                 </button>
               ))}
             </div>
@@ -193,6 +198,7 @@ export default function Avaliar() {
             className="w-full"
             disabled={!nota || submitting}
             onClick={handleSubmit}
+            style={{ backgroundColor: corPrimaria }}
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Star className="h-4 w-4 mr-2" />}
             Enviar Avaliação
