@@ -1,42 +1,58 @@
 
 
-# Adicionar Security Headers
+# Personalização de Cores da Página de Agendamento
 
-## O que são Security Headers
+## Situação Atual
 
-São cabeçalhos HTTP que instruem o navegador a aplicar proteções extras contra ataques como XSS, clickjacking e injeção de conteúdo. Sua aplicação atualmente não possui nenhum configurado.
+O sistema já possui um campo `cor_primaria` na tabela `profiles` e na página de agendamento. O prestador escolhe uma cor no perfil e ela é aplicada em botões, badges e destaques da página pública. Porém, é apenas **uma cor** — o fundo, textos e elementos secundários permanecem fixos.
 
-## Abordagem
+## O que será feito
 
-Como a aplicação é hospedada na Lovable (estática), não temos controle sobre os headers HTTP do servidor de hospedagem. A solução é aplicar os headers possíveis via **meta tags no `index.html`** e adicionar headers nas **Edge Functions**.
+Expandir a personalização para incluir **cor secundária** e **cor de fundo**, permitindo que o prestador tenha controle visual completo sobre sua página de agendamento.
 
-### 1. `index.html` — Meta tags de segurança
+### Novas cores
 
-Adicionar no `<head>`:
+| Campo | Uso | Padrão |
+|-------|-----|--------|
+| `cor_primaria` (já existe) | Botões, badges, destaques | `#3b82f6` |
+| `cor_secundaria` | Elementos de apoio, bordas ativas, ícones | `#6366f1` |
+| `cor_fundo` | Fundo gradiente da página de agendamento | `#f8fafc` |
 
-- **Content-Security-Policy** — Restringe de onde scripts, estilos e imagens podem ser carregados, prevenindo XSS
-- **X-Content-Type-Options** — Não é possível via meta tag (apenas HTTP header)
-- **Referrer-Policy** — Controla quais informações de referência são enviadas
+### 1. Migração de banco de dados
 
-```html
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://ai.gateway.lovable.dev; frame-ancestors 'none';">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-```
+Adicionar duas novas colunas à tabela `profiles`:
+- `cor_secundaria TEXT DEFAULT '#6366f1'`
+- `cor_fundo TEXT DEFAULT '#f8fafc'`
 
-### 2. Edge Functions — Headers HTTP de segurança
+### 2. `src/components/configuracoes/PerfilTab.tsx`
 
-Adicionar aos responses de `generate-description` e `admin-manage-user`:
+- Adicionar `cor_secundaria` e `cor_fundo` ao `ProfileData` e ao formulário
+- Criar uma seção "Cores da Página de Agendamento" com os 3 color pickers lado a lado
+- Adicionar um preview em miniatura mostrando como as cores ficam combinadas
 
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-- `Referrer-Policy: strict-origin-when-cross-origin`
+### 3. `src/pages/AgendamentoPublico.tsx`
+
+- Extrair `cor_secundaria` e `cor_fundo` do `prestador_info` (com fallbacks)
+- Aplicar `cor_fundo` ao gradiente de fundo da página (substituindo o gradiente fixo `from-slate-50 via-blue-50 to-indigo-50`)
+- Usar `cor_secundaria` em badges, ícones secundários e bordas de cards selecionados
+
+### 4. `src/pages/AgendamentoConfirmado.tsx`
+
+- Mesma extração e aplicação das novas cores na página de confirmação
+
+### 5. `src/pages/Onboarding.tsx`
+
+- Adicionar os novos campos de cor ao formulário de onboarding para que novos usuários já configurem suas cores
+
+### 6. Sincronização com `loja_publica`
+
+- Garantir que as novas cores sejam incluídas no `prestador_info` JSON quando a loja pública é atualizada
 
 ### Arquivos editados
-- `index.html`
-- `supabase/functions/generate-description/index.ts`
-- `supabase/functions/admin-manage-user/index.ts`
-
-### Nota importante
-O CSP será configurado de forma permissiva o suficiente para não quebrar funcionalidades existentes (Supabase, fontes do Google, imagens do R2/Storage, gateway de IA). Se algo parar de funcionar após a implementação, ajustaremos as diretivas.
+- Nova migração SQL (2 colunas em `profiles`)
+- `src/components/configuracoes/PerfilTab.tsx`
+- `src/pages/AgendamentoPublico.tsx`
+- `src/pages/AgendamentoConfirmado.tsx`
+- `src/pages/Onboarding.tsx`
+- Trigger/função de sincronização da `loja_publica` (se existir)
 
