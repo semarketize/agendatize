@@ -17,6 +17,8 @@ interface ProfileData {
   nome_negocio: string;
   descricao_negocio: string;
   cor_primaria: string;
+  cor_secundaria: string;
+  cor_fundo: string;
   endereco: string;
   whatsapp: string;
   instagram: string;
@@ -32,6 +34,8 @@ const empty: ProfileData = {
   nome_negocio: "",
   descricao_negocio: "",
   cor_primaria: "#3b82f6",
+  cor_secundaria: "#6366f1",
+  cor_fundo: "#f8fafc",
   endereco: "",
   whatsapp: "",
   instagram: "",
