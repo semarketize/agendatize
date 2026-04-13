@@ -14,10 +14,11 @@ interface Props {
   onClose: () => void;
   onAgendar: () => void;
   corPrimaria: string;
+  corSecundaria?: string;
   prestadorId: string;
 }
 
-export default function ServicoDetalhesPublico({ servico, open, onClose, onAgendar, corPrimaria, prestadorId }: Props) {
+export default function ServicoDetalhesPublico({ servico, open, onClose, onAgendar, corPrimaria, corSecundaria = "#6366f1", prestadorId }: Props) {
   const isMobile = useIsMobile();
   const [avaliacoes, setAvaliacoes] = useState<any[]>([]);
   const [imgIndex, setImgIndex] = useState(0);
@@ -90,8 +91,8 @@ export default function ServicoDetalhesPublico({ servico, open, onClose, onAgend
         <span className="text-2xl font-bold" style={{ color: corPrimaria }}>
           {formatCurrency(servico.preco)}
         </span>
-        <Badge variant="secondary" className="text-sm gap-1.5 px-3 py-1">
-          <Clock className="h-3.5 w-3.5" />
+        <Badge variant="secondary" className="text-sm gap-1.5 px-3 py-1" style={{ borderColor: corSecundaria + "40" }}>
+          <Clock className="h-3.5 w-3.5" style={{ color: corSecundaria }} />
           {servico.duracao} min
         </Badge>
       </div>
