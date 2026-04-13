@@ -250,6 +250,8 @@ export default function AgendamentoPublico() {
   }, [resolvedPrestadorId]);
 
   const corPrimaria = loja?.prestador_info?.cor_primaria || "#3b82f6";
+  const corSecundaria = loja?.prestador_info?.cor_secundaria || "#6366f1";
+  const corFundo = loja?.prestador_info?.cor_fundo || "#f8fafc";
 
   const profissionaisFiltrados = useMemo(() => {
     if (!loja || !selectedServico) return [];
@@ -588,7 +590,7 @@ export default function AgendamentoPublico() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 pb-20 booking-bg-pattern">
+    <div className="min-h-screen pb-20 booking-bg-pattern" style={{ backgroundColor: corFundo }}>
       {/* ========== BANNER + PROFILE CARD ========== */}
       <div className="relative">
         <div
