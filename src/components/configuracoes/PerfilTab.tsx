@@ -17,6 +17,8 @@ interface ProfileData {
   nome_negocio: string;
   descricao_negocio: string;
   cor_primaria: string;
+  cor_secundaria: string;
+  cor_fundo: string;
   endereco: string;
   whatsapp: string;
   instagram: string;
@@ -32,6 +34,8 @@ const empty: ProfileData = {
   nome_negocio: "",
   descricao_negocio: "",
   cor_primaria: "#3b82f6",
+  cor_secundaria: "#6366f1",
+  cor_fundo: "#f8fafc",
   endereco: "",
   whatsapp: "",
   instagram: "",
@@ -58,7 +62,7 @@ export default function PerfilTab() {
     setLoading(true);
     supabase
       .from("profiles")
-      .select("nome_negocio, descricao_negocio, cor_primaria, endereco, whatsapp, instagram, facebook, logo_url, banner_url, politica_cancelamento, termos_uso, politica_privacidade")
+      .select("nome_negocio, descricao_negocio, cor_primaria, cor_secundaria, cor_fundo, endereco, whatsapp, instagram, facebook, logo_url, banner_url, politica_cancelamento, termos_uso, politica_privacidade")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
@@ -197,13 +201,6 @@ export default function PerfilTab() {
             <Input value={form.nome_negocio} onChange={set("nome_negocio")} placeholder="Meu Salão" />
           </div>
           <div className="space-y-2">
-            <Label>Cor Primária</Label>
-            <div className="flex gap-2 items-center">
-              <input type="color" value={form.cor_primaria} onChange={set("cor_primaria")} className="h-10 w-14 rounded border border-input cursor-pointer" />
-              <Input value={form.cor_primaria} onChange={set("cor_primaria")} className="w-28" />
-            </div>
-          </div>
-          <div className="space-y-2 md:col-span-2">
             <Label>Descrição</Label>
             <Textarea value={form.descricao_negocio} onChange={set("descricao_negocio")} rows={3} placeholder="Descreva seu negócio..." />
           </div>
@@ -222,6 +219,50 @@ export default function PerfilTab() {
           <div className="space-y-2">
             <Label>Facebook</Label>
             <Input value={form.facebook} onChange={set("facebook")} placeholder="facebook.com/meunegocio" />
+          </div>
+        </div>
+
+        {/* Cores da Página de Agendamento */}
+        <div className="space-y-4">
+          <Label className="text-base font-semibold">Cores da Página de Agendamento</Label>
+          <p className="text-xs text-muted-foreground -mt-2">Personalize as cores que seus clientes verão na página de agendamento.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label className="text-sm">Cor Primária</Label>
+              <div className="flex gap-2 items-center">
+                <input type="color" value={form.cor_primaria} onChange={set("cor_primaria")} className="h-10 w-14 rounded border border-input cursor-pointer" />
+                <Input value={form.cor_primaria} onChange={set("cor_primaria")} className="w-28" />
+              </div>
+              <p className="text-xs text-muted-foreground">Botões e destaques</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm">Cor Secundária</Label>
+              <div className="flex gap-2 items-center">
+                <input type="color" value={form.cor_secundaria} onChange={set("cor_secundaria")} className="h-10 w-14 rounded border border-input cursor-pointer" />
+                <Input value={form.cor_secundaria} onChange={set("cor_secundaria")} className="w-28" />
+              </div>
+              <p className="text-xs text-muted-foreground">Ícones e bordas ativas</p>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-sm">Cor de Fundo</Label>
+              <div className="flex gap-2 items-center">
+                <input type="color" value={form.cor_fundo} onChange={set("cor_fundo")} className="h-10 w-14 rounded border border-input cursor-pointer" />
+                <Input value={form.cor_fundo} onChange={set("cor_fundo")} className="w-28" />
+              </div>
+              <p className="text-xs text-muted-foreground">Fundo da página</p>
+            </div>
+          </div>
+          {/* Mini preview */}
+          <div className="rounded-xl border p-4 space-y-3" style={{ backgroundColor: form.cor_fundo }}>
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: form.cor_primaria }}>A</div>
+              <div className="h-3 w-24 rounded bg-foreground/10" />
+            </div>
+            <div className="flex gap-2">
+              <div className="h-8 px-3 rounded-lg text-white text-xs flex items-center" style={{ backgroundColor: form.cor_primaria }}>Agendar</div>
+              <div className="h-8 px-3 rounded-lg border-2 text-xs flex items-center" style={{ borderColor: form.cor_secundaria, color: form.cor_secundaria }}>Detalhes</div>
+            </div>
+            <div className="h-2 w-32 rounded bg-foreground/10" />
           </div>
         </div>
 

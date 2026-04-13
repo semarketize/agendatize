@@ -23,6 +23,8 @@ interface OnboardingData {
   instagram: string;
   facebook: string;
   cor_primaria: string;
+  cor_secundaria: string;
+  cor_fundo: string;
 }
 
 const initial: OnboardingData = {
@@ -34,6 +36,8 @@ const initial: OnboardingData = {
   instagram: "",
   facebook: "",
   cor_primaria: "#3b82f6",
+  cor_secundaria: "#6366f1",
+  cor_fundo: "#f8fafc",
 };
 
 const steps = [
@@ -230,27 +234,44 @@ export default function Onboarding() {
 
                 {step === 2 && (
                   <>
-                    <div className="space-y-2">
-                      <Label>Cor Primária</Label>
-                      <div className="flex gap-3 items-center">
-                        <input
-                          type="color"
-                          value={form.cor_primaria}
-                          onChange={set("cor_primaria")}
-                          className="h-12 w-16 rounded-lg border border-input cursor-pointer"
-                        />
-                        <Input value={form.cor_primaria} onChange={set("cor_primaria")} className="w-28" />
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="space-y-2">
+                        <Label>Cor Primária</Label>
+                        <div className="flex gap-3 items-center">
+                          <input type="color" value={form.cor_primaria} onChange={set("cor_primaria")} className="h-10 w-14 rounded-lg border border-input cursor-pointer" />
+                          <Input value={form.cor_primaria} onChange={set("cor_primaria")} className="w-28" />
+                        </div>
+                        <p className="text-xs text-muted-foreground">Botões e destaques</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Cor Secundária</Label>
+                        <div className="flex gap-3 items-center">
+                          <input type="color" value={form.cor_secundaria} onChange={set("cor_secundaria")} className="h-10 w-14 rounded-lg border border-input cursor-pointer" />
+                          <Input value={form.cor_secundaria} onChange={set("cor_secundaria")} className="w-28" />
+                        </div>
+                        <p className="text-xs text-muted-foreground">Ícones e bordas ativas</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Cor de Fundo</Label>
+                        <div className="flex gap-3 items-center">
+                          <input type="color" value={form.cor_fundo} onChange={set("cor_fundo")} className="h-10 w-14 rounded-lg border border-input cursor-pointer" />
+                          <Input value={form.cor_fundo} onChange={set("cor_fundo")} className="w-28" />
+                        </div>
+                        <p className="text-xs text-muted-foreground">Fundo da página de agendamento</p>
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label>Preview</Label>
-                      <div className="rounded-lg border p-4 space-y-3">
-                        <div className="h-3 w-24 rounded" style={{ backgroundColor: form.cor_primaria }} />
-                        <div className="h-2 w-40 rounded bg-muted" />
-                        <div className="h-2 w-32 rounded bg-muted" />
-                        <Button size="sm" style={{ backgroundColor: form.cor_primaria, color: "#fff" }}>
-                          Agendar Horário
-                        </Button>
+                      <div className="rounded-lg border p-4 space-y-3" style={{ backgroundColor: form.cor_fundo }}>
+                        <div className="flex items-center gap-2">
+                          <div className="h-8 w-8 rounded-lg flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: form.cor_primaria }}>A</div>
+                          <div className="h-3 w-24 rounded bg-foreground/10" />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button size="sm" style={{ backgroundColor: form.cor_primaria, color: "#fff" }}>Agendar</Button>
+                          <Button size="sm" variant="outline" style={{ borderColor: form.cor_secundaria, color: form.cor_secundaria }}>Detalhes</Button>
+                        </div>
+                        <div className="h-2 w-32 rounded bg-foreground/10" />
                       </div>
                     </div>
                   </>

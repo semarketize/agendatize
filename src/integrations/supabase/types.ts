@@ -398,7 +398,9 @@ export type Database = {
           banner_url: string | null
           bloqueado: boolean
           bloqueado_em: string | null
+          cor_fundo: string | null
           cor_primaria: string | null
+          cor_secundaria: string | null
           created_at: string
           descricao_negocio: string | null
           email: string | null
@@ -421,7 +423,9 @@ export type Database = {
           banner_url?: string | null
           bloqueado?: boolean
           bloqueado_em?: string | null
+          cor_fundo?: string | null
           cor_primaria?: string | null
+          cor_secundaria?: string | null
           created_at?: string
           descricao_negocio?: string | null
           email?: string | null
@@ -444,7 +448,9 @@ export type Database = {
           banner_url?: string | null
           bloqueado?: boolean
           bloqueado_em?: string | null
+          cor_fundo?: string | null
           cor_primaria?: string | null
+          cor_secundaria?: string | null
           created_at?: string
           descricao_negocio?: string | null
           email?: string | null
