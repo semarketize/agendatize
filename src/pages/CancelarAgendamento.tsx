@@ -26,6 +26,9 @@ export default function CancelarAgendamento() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [corPrimaria, setCorPrimaria] = useState("#3b82f6");
+  const [corSecundaria, setCorSecundaria] = useState("#6366f1");
+  const [corFundo, setCorFundo] = useState("#f8fafc");
 
   useEffect(() => {
     if (!token) return;
@@ -48,13 +51,16 @@ export default function CancelarAgendamento() {
       const [svcRes, profRes, profileRes, lojaRes] = await Promise.all([
         supabase.from("servicos").select("nome, duracao, preco").eq("id", ag.servico_id).maybeSingle(),
         ag.profissional_id ? supabase.from("profissionais").select("nome").eq("id", ag.profissional_id).maybeSingle() : Promise.resolve({ data: null }),
-        supabase.from("profiles").select("politica_cancelamento").eq("id", ag.prestador_id).maybeSingle(),
+        supabase.from("profiles").select("politica_cancelamento, cor_primaria, cor_secundaria, cor_fundo").eq("id", ag.prestador_id).maybeSingle(),
         supabase.from("loja_publica").select("slug").eq("prestador_id", ag.prestador_id).maybeSingle(),
       ]);
 
       setServico(svcRes.data);
       setProfissional(profRes.data);
       setPolitica(profileRes.data?.politica_cancelamento || "24h");
+      setCorPrimaria(profileRes.data?.cor_primaria || "#3b82f6");
+      setCorSecundaria(profileRes.data?.cor_secundaria || "#6366f1");
+      setCorFundo(profileRes.data?.cor_fundo || "#f8fafc");
       setSlug(lojaRes.data?.slug || null);
       setLoading(false);
     })();
@@ -62,7 +68,7 @@ export default function CancelarAgendamento() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: corFundo }}>
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
     );
@@ -109,13 +115,13 @@ export default function CancelarAgendamento() {
 
   if (cancelled) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center gap-4" style={{ backgroundColor: corFundo }}>
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring" }}>
-          <CheckCircle2 className="h-16 w-16 text-primary" />
+          <CheckCircle2 className="h-16 w-16" style={{ color: corPrimaria }} />
         </motion.div>
         <h1 className="text-2xl font-bold text-foreground">Agendamento Cancelado</h1>
         <p className="text-muted-foreground">Seu agendamento foi cancelado com sucesso.</p>
-        <Button onClick={handleReagendar} className="mt-2">
+        <Button onClick={handleReagendar} className="mt-2" style={{ backgroundColor: corPrimaria }}>
           <CalendarClock className="h-4 w-4 mr-2" /> Reagendar
         </Button>
       </div>
@@ -123,12 +129,12 @@ export default function CancelarAgendamento() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-6">
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ backgroundColor: corFundo }}>
       <Card className="w-full max-w-md border-0 shadow-xl">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-xl">Gerenciar Agendamento</CardTitle>
           {jaCancelado && <Badge variant="destructive">Cancelado</Badge>}
-          {jaRealizado && <Badge className="bg-primary">Realizado</Badge>}
+          {jaRealizado && <Badge style={{ backgroundColor: corPrimaria, color: "#fff" }}>Realizado</Badge>}
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Details */}

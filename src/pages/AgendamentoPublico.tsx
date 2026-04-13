@@ -540,7 +540,7 @@ export default function AgendamentoPublico() {
 
   // --- LOADING / ERROR STATES ---
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-3">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
         <p className="text-sm text-muted-foreground">Carregando...</p>
@@ -549,7 +549,7 @@ export default function AgendamentoPublico() {
   );
 
   if (prestadorBloqueado) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 text-center gap-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
       <div className="bg-card rounded-2xl shadow-xl p-10 max-w-md">
         <CalendarIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
         <h1 className="text-2xl font-bold text-foreground">Loja temporariamente indisponível</h1>
@@ -559,7 +559,7 @@ export default function AgendamentoPublico() {
   );
 
   if (!loja) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6 text-center gap-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center gap-4">
       <div className="bg-card rounded-2xl shadow-xl p-10 max-w-md">
         <CalendarIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
         <h1 className="text-2xl font-bold text-foreground">Loja não encontrada</h1>
@@ -909,6 +909,7 @@ export default function AgendamentoPublico() {
                   open={!!servicoDetalhes}
                   onClose={() => setServicoDetalhes(null)}
                   corPrimaria={corPrimaria}
+                  corSecundaria={corSecundaria}
                   prestadorId={resolvedPrestadorId || ""}
                   onAgendar={() => {
                     const s = servicoDetalhes;

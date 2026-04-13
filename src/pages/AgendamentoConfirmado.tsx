@@ -116,6 +116,7 @@ export default function AgendamentoConfirmado() {
 
   const { servico, profissional, dataHora, valorFinal, desconto, prestadorInfo, tokenCancelamento, tokenAvaliacao, lojaSlug: stateLojaSlug } = state;
   const corPrimaria = prestadorInfo?.cor_primaria || "#3b82f6";
+  const corSecundaria = prestadorInfo?.cor_secundaria || "#6366f1";
   const corFundo = prestadorInfo?.cor_fundo || "#f8fafc";
   const whatsapp = prestadorInfo?.whatsapp;
   const prestadorId = prestadorInfo?.id;
@@ -198,6 +199,7 @@ export default function AgendamentoConfirmado() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 150, damping: 20, delay: 0.55 }}
         className="w-full max-w-md glassmorphism rounded-2xl p-5 space-y-0 mb-5"
+        style={{ borderColor: corSecundaria + "30" }}
       >
         {summaryRows.map((row, i) => {
           const Icon = row.icon;
