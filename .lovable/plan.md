@@ -1,58 +1,47 @@
 
 
-# Personalização de Cores da Página de Agendamento
+# Aplicar Cores Customizadas nos Componentes Restantes
 
-## Situação Atual
+## Componentes que faltam customizar
 
-O sistema já possui um campo `cor_primaria` na tabela `profiles` e na página de agendamento. O prestador escolhe uma cor no perfil e ela é aplicada em botões, badges e destaques da página pública. Porém, é apenas **uma cor** — o fundo, textos e elementos secundários permanecem fixos.
+| Componente | Problema |
+|------------|----------|
+| `CancelarAgendamento.tsx` | Zero customização — fundo, botões e badges fixos |
+| `Avaliar.tsx` | Zero customização — estrelas, botões e fundo fixos |
+| `ServicoDetalhesPublico.tsx` | Recebe só `corPrimaria`, falta `corSecundaria` |
+| `AgendamentoConfirmado.tsx` | Não usa `corSecundaria` |
+| `AgendamentoPublico.tsx` (loading/erro) | Gradiente fixo `from-slate-50 via-blue-50` |
 
-## O que será feito
+## Mudanças
 
-Expandir a personalização para incluir **cor secundária** e **cor de fundo**, permitindo que o prestador tenha controle visual completo sobre sua página de agendamento.
+### 1. `CancelarAgendamento.tsx`
+- Buscar `cor_primaria`, `cor_secundaria` e `cor_fundo` do perfil do prestador (já faz query ao `profiles`)
+- Aplicar `cor_fundo` no fundo da página
+- Aplicar `cor_primaria` nos botões de ação e badges
+- Aplicar `cor_secundaria` em elementos decorativos
 
-### Novas cores
+### 2. `Avaliar.tsx`
+- Buscar as cores do perfil do prestador
+- Aplicar `cor_fundo` no fundo da página
+- Aplicar `cor_primaria` no botão de enviar e nas estrelas selecionadas
+- Aplicar `cor_secundaria` em elementos de apoio
 
-| Campo | Uso | Padrão |
-|-------|-----|--------|
-| `cor_primaria` (já existe) | Botões, badges, destaques | `#3b82f6` |
-| `cor_secundaria` | Elementos de apoio, bordas ativas, ícones | `#6366f1` |
-| `cor_fundo` | Fundo gradiente da página de agendamento | `#f8fafc` |
+### 3. `ServicoDetalhesPublico.tsx`
+- Adicionar prop `corSecundaria` à interface
+- Aplicar `corSecundaria` na badge de duração e nos elementos de avaliação
 
-### 1. Migração de banco de dados
+### 4. `AgendamentoPublico.tsx`
+- Passar `corSecundaria` para `ServicoDetalhesPublico`
+- Atualizar telas de loading/erro para usar fundo neutro consistente (`bg-background` em vez do gradiente azul fixo)
 
-Adicionar duas novas colunas à tabela `profiles`:
-- `cor_secundaria TEXT DEFAULT '#6366f1'`
-- `cor_fundo TEXT DEFAULT '#f8fafc'`
-
-### 2. `src/components/configuracoes/PerfilTab.tsx`
-
-- Adicionar `cor_secundaria` e `cor_fundo` ao `ProfileData` e ao formulário
-- Criar uma seção "Cores da Página de Agendamento" com os 3 color pickers lado a lado
-- Adicionar um preview em miniatura mostrando como as cores ficam combinadas
-
-### 3. `src/pages/AgendamentoPublico.tsx`
-
-- Extrair `cor_secundaria` e `cor_fundo` do `prestador_info` (com fallbacks)
-- Aplicar `cor_fundo` ao gradiente de fundo da página (substituindo o gradiente fixo `from-slate-50 via-blue-50 to-indigo-50`)
-- Usar `cor_secundaria` em badges, ícones secundários e bordas de cards selecionados
-
-### 4. `src/pages/AgendamentoConfirmado.tsx`
-
-- Mesma extração e aplicação das novas cores na página de confirmação
-
-### 5. `src/pages/Onboarding.tsx`
-
-- Adicionar os novos campos de cor ao formulário de onboarding para que novos usuários já configurem suas cores
-
-### 6. Sincronização com `loja_publica`
-
-- Garantir que as novas cores sejam incluídas no `prestador_info` JSON quando a loja pública é atualizada
+### 5. `AgendamentoConfirmado.tsx`
+- Extrair `corSecundaria` do `prestadorInfo`
+- Aplicar em bordas do summary card e ícones secundários
 
 ### Arquivos editados
-- Nova migração SQL (2 colunas em `profiles`)
-- `src/components/configuracoes/PerfilTab.tsx`
-- `src/pages/AgendamentoPublico.tsx`
-- `src/pages/AgendamentoConfirmado.tsx`
-- `src/pages/Onboarding.tsx`
-- Trigger/função de sincronização da `loja_publica` (se existir)
+- `src/pages/CancelarAgendamento.tsx`
+- `src/pages/Avaliar.tsx`
+- `src/components/servicos/ServicoDetalhesPublico.tsx`
+- `src/pages/AgendamentoPublico.tsx` (minor)
+- `src/pages/AgendamentoConfirmado.tsx` (minor)
 
