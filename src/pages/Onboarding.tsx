@@ -23,6 +23,8 @@ interface OnboardingData {
   instagram: string;
   facebook: string;
   cor_primaria: string;
+  cor_secundaria: string;
+  cor_fundo: string;
 }
 
 const initial: OnboardingData = {
@@ -34,6 +36,8 @@ const initial: OnboardingData = {
   instagram: "",
   facebook: "",
   cor_primaria: "#3b82f6",
+  cor_secundaria: "#6366f1",
+  cor_fundo: "#f8fafc",
 };
 
 const steps = [

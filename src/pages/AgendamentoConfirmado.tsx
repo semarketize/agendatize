@@ -116,6 +116,7 @@ export default function AgendamentoConfirmado() {
 
   const { servico, profissional, dataHora, valorFinal, desconto, prestadorInfo, tokenCancelamento, tokenAvaliacao, lojaSlug: stateLojaSlug } = state;
   const corPrimaria = prestadorInfo?.cor_primaria || "#3b82f6";
+  const corFundo = prestadorInfo?.cor_fundo || "#f8fafc";
   const whatsapp = prestadorInfo?.whatsapp;
   const prestadorId = prestadorInfo?.id;
   const nomeNegocio = prestadorInfo?.nome_negocio || "";
@@ -148,7 +149,7 @@ export default function AgendamentoConfirmado() {
   ].filter(Boolean) as { icon: any; label: string; value: string; destructive?: boolean; highlight?: boolean }[];
 
   return (
-    <div className="min-h-screen bg-background booking-bg-pattern flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen booking-bg-pattern flex flex-col items-center justify-center p-6" style={{ backgroundColor: corFundo }}>
       <ConfettiCanvas />
 
       {/* Badge */}

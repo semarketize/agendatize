@@ -828,7 +828,7 @@ export default function AgendamentoPublico() {
                         className={`glassmorphism rounded-2xl overflow-hidden cursor-pointer transition-shadow duration-300 ${
                           isSelected ? "shadow-2xl" : "shadow-md hover:shadow-xl"
                         }`}
-                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 8px 30px -8px ${corPrimaria}40` } : {}}
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corSecundaria}, 0 8px 30px -8px ${corSecundaria}40` } : {}}
                       >
                         {s.imagem_url ? (
                           <div className="aspect-[16/9] overflow-hidden relative">
@@ -961,7 +961,7 @@ export default function AgendamentoPublico() {
                     transition={{ delay: 0 }}
                     whileTap={{ scale: 0.97 }}
                     className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
-                    style={selectedProfissional?.id === "sem-preferencia" ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
+                    style={selectedProfissional?.id === "sem-preferencia" ? { boxShadow: `0 0 0 2px ${corSecundaria}, 0 4px 20px -4px ${corSecundaria}30` } : {}}
                     onClick={() => { setSelectedProfissional({ id: "sem-preferencia", nome: "Sem preferência" }); setSelectedDate(undefined); setSelectedSlot(null); }}
                   >
                     <div className="h-14 w-14 rounded-xl bg-muted flex items-center justify-center flex-shrink-0">
@@ -988,7 +988,7 @@ export default function AgendamentoPublico() {
                         transition={{ delay: (idx + 1) * 0.1 }}
                         whileTap={{ scale: 0.97 }}
                         className="glassmorphism rounded-2xl p-4 cursor-pointer transition-all duration-300 hover:shadow-lg flex items-center gap-4"
-                        style={isSelected ? { boxShadow: `0 0 0 2px ${corPrimaria}, 0 4px 20px -4px ${corPrimaria}30` } : {}}
+                        style={isSelected ? { boxShadow: `0 0 0 2px ${corSecundaria}, 0 4px 20px -4px ${corSecundaria}30` } : {}}
                         onClick={() => { setSelectedProfissional(p); setSelectedDate(undefined); setSelectedSlot(null); }}
                       >
                         {p.foto_perfil_url ? (
