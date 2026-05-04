@@ -1,1 +1,4 @@
 project_id = "yxwcrxluwffumglbmats"
+
+[functions.app-context]
+verify_jwt = false
