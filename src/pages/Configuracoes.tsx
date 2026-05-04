@@ -4,6 +4,7 @@ import HorariosTab from "@/components/configuracoes/HorariosTab";
 import CuponsTab from "@/components/configuracoes/CuponsTab";
 import LojaPublicaTab from "@/components/configuracoes/LojaPublicaTab";
 import DiagnosticoTab from "@/components/configuracoes/DiagnosticoTab";
+import IntegracoesTab from "@/components/configuracoes/IntegracoesTab";
 
 export default function Configuracoes() {
   return (
@@ -16,12 +17,14 @@ export default function Configuracoes() {
           <TabsTrigger value="cupons">Cupons</TabsTrigger>
           <TabsTrigger value="loja">Loja Pública</TabsTrigger>
           <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
+          <TabsTrigger value="integracoes">Integrações</TabsTrigger>
         </TabsList>
         <TabsContent value="perfil"><PerfilTab /></TabsContent>
         <TabsContent value="horarios"><HorariosTab /></TabsContent>
         <TabsContent value="cupons"><CuponsTab /></TabsContent>
         <TabsContent value="loja"><LojaPublicaTab /></TabsContent>
         <TabsContent value="diagnostico"><DiagnosticoTab /></TabsContent>
+        <TabsContent value="integracoes"><IntegracoesTab /></TabsContent>
       </Tabs>
     </div>
   );
