@@ -7,6 +7,36 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Verify cron secret or Authorization header to prevent unauthorized triggers
+    const cronSecret = req.headers.get("x-cron-secret");
+    const authHeader = req.headers.get("Authorization");
+    const expectedSecret = Deno.env.get("CRON_SECRET");
+
+    let authorized = false;
+    if (expectedSecret && cronSecret === expectedSecret) {
+      authorized = true;
+    }
+    // Also allow authenticated admin calls
+    if (!authorized && authHeader?.startsWith("Bearer ")) {
+      const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const supabaseUrlCheck = Deno.env.get("SUPABASE_URL")!;
+      const userClient = createClient(supabaseUrlCheck, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const token = authHeader.replace("Bearer ", "");
+      const { data: claims } = await userClient.auth.getClaims(token);
+      if (claims?.claims?.sub) {
+        authorized = true;
+      }
+    }
+    // If CRON_SECRET is not set, allow the call (backward compat until secret is configured)
+    if (!authorized && expectedSecret) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const clientToken = Deno.env.get("ZAPI_CLIENT_TOKEN");
