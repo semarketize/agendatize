@@ -238,6 +238,69 @@ export type Database = {
         }
         Relationships: []
       }
+      client_profiles: {
+        Row: {
+          birthday: string | null
+          client_phone: string
+          created_at: string
+          id: string
+          loyalty_reward_claimed: boolean
+          loyalty_threshold: number
+          loyalty_visits: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          birthday?: string | null
+          client_phone: string
+          created_at?: string
+          id?: string
+          loyalty_reward_claimed?: boolean
+          loyalty_threshold?: number
+          loyalty_visits?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          birthday?: string | null
+          client_phone?: string
+          created_at?: string
+          id?: string
+          loyalty_reward_claimed?: boolean
+          loyalty_threshold?: number
+          loyalty_visits?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      client_segments: {
+        Row: {
+          created_at: string
+          filters: Json
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          filters?: Json
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          filters?: Json
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       configuracao_horario: {
         Row: {
           ativo: boolean | null
