@@ -12,6 +12,18 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Validate webhook token if configured
+    const webhookSecret = Deno.env.get("ZAPI_WEBHOOK_SECRET");
+    if (webhookSecret) {
+      const incomingToken = req.headers.get("x-webhook-secret") || req.headers.get("authorization");
+      if (incomingToken !== webhookSecret && incomingToken !== `Bearer ${webhookSecret}`) {
+        return new Response(JSON.stringify({ error: "Invalid webhook secret" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = createClient(supabaseUrl, serviceKey);
