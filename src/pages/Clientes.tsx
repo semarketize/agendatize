@@ -231,53 +231,63 @@ export default function Clientes() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Clientes</h1>
+        <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
         <p className="text-muted-foreground text-sm">Gerencie sua base de clientes e identifique oportunidades</p>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <Users className="h-8 w-8 text-primary shrink-0" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-sm shrink-0">
+              <Users className="h-5 w-5 text-white" />
+            </div>
             <div>
               <p className="text-2xl font-bold">{kpis.total}</p>
               <p className="text-xs text-muted-foreground">Total</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <TrendingUp className="h-8 w-8 text-emerald-500 shrink-0" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-success to-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+              <TrendingUp className="h-5 w-5 text-white" />
+            </div>
             <div>
               <p className="text-2xl font-bold">{kpis.ativos}</p>
               <p className="text-xs text-muted-foreground">Ativos</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <AlertTriangle className="h-8 w-8 text-amber-500 shrink-0" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-warning to-amber-500 flex items-center justify-center shadow-sm shrink-0">
+              <AlertTriangle className="h-5 w-5 text-white" />
+            </div>
             <div>
               <p className="text-2xl font-bold">{kpis.emRisco}</p>
               <p className="text-xs text-muted-foreground">Em risco</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <UserX className="h-8 w-8 text-destructive shrink-0" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-destructive to-destructive/70 flex items-center justify-center shadow-sm shrink-0">
+              <UserX className="h-5 w-5 text-white" />
+            </div>
             <div>
               <p className="text-2xl font-bold">{kpis.inativos}</p>
               <p className="text-xs text-muted-foreground">Inativos</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <DollarSign className="h-8 w-8 text-primary shrink-0" />
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-secondary to-secondary/70 flex items-center justify-center shadow-sm shrink-0">
+              <DollarSign className="h-5 w-5 text-white" />
+            </div>
             <div>
               <p className="text-2xl font-bold">{formatCurrency(kpis.ticketMedio || 0)}</p>
               <p className="text-xs text-muted-foreground">Ticket Médio</p>
