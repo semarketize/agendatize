@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
     const body = await req.json();
-    const { action, user_id, phone, message, agendamento_id, tipo } = body;
+    const { action, user_id, phone, message, agendamento_id, tipo, template_vars } = body;
 
     if (!action) {
       return new Response(JSON.stringify({ error: "Missing action" }), {
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
     const { data: instance, error: instErr } = await adminClient
       .from("zapi_instances")
-      .select("instance_id, instance_token")
+      .select("instance_id, instance_token, message_templates")
       .eq("user_id", targetUserId)
       .single();
 
@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
     }
 
     const { instance_id: instId, instance_token: instToken } = instance;
+    const messageTemplates = (instance as any).message_templates as Record<string, string> | null;
     const baseUrl = `${ZAPI_BASE}/instances/${instId}/token/${instToken}`;
 
     // Route actions
@@ -105,8 +106,24 @@ Deno.serve(async (req) => {
     }
 
     if (action === "send-text") {
-      if (!phone || !message) {
-        return new Response(JSON.stringify({ error: "Missing phone or message" }), {
+      // If template_vars provided and tipo matches a template, build from template
+      let finalMessage = message;
+      if (!finalMessage && template_vars && tipo && messageTemplates) {
+        const tpl = messageTemplates[tipo];
+        if (tpl) {
+          const vars = template_vars as Record<string, string>;
+          finalMessage = tpl
+            .replace(/\{cliente_nome\}/g, vars.cliente_nome || "")
+            .replace(/\{nome_negocio\}/g, vars.nome_negocio || "")
+            .replace(/\{data\}/g, vars.data || "")
+            .replace(/\{hora\}/g, vars.hora || "")
+            .replace(/\{servico\}/g, vars.servico || "")
+            .replace(/\{endereco_line\}/g, vars.endereco ? `\n📍 ${vars.endereco}` : "");
+        }
+      }
+
+      if (!phone || !finalMessage) {
+        return new Response(JSON.stringify({ error: "Missing phone or message/template" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -124,7 +141,7 @@ Deno.serve(async (req) => {
           "Client-Token": clientToken,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ phone: cleanPhone, message }),
+        body: JSON.stringify({ phone: cleanPhone, message: finalMessage }),
       });
       const data = await res.json();
 
