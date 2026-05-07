@@ -3,6 +3,11 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const ZAPI_BASE = "https://api.z-api.io";
 
+// Actions allowed without authentication (public booking confirmation only)
+const PUBLIC_ACTIONS = new Set(["send-text"]);
+// Template types allowed from public callers
+const PUBLIC_TEMPLATE_TYPES = new Set(["confirmacao"]);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -32,18 +37,64 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Determine the target user_id
-    let targetUserId = user_id;
+    // Determine the target user_id with proper authorization
+    let targetUserId: string | null = null;
+    let isAuthenticated = false;
 
-    // If no user_id provided, try to get it from the auth token
-    if (!targetUserId && authHeader) {
+    // Try to authenticate via JWT first
+    if (authHeader?.startsWith("Bearer ")) {
       const userClient = createClient(supabaseUrl, supabaseAnonKey, {
         global: { headers: { Authorization: authHeader } },
       });
       const token = authHeader.replace("Bearer ", "");
-      const { data: claims } = await userClient.auth.getClaims(token);
-      if (claims?.claims?.sub) {
+      const { data: claims, error: claimsError } = await userClient.auth.getClaims(token);
+      if (!claimsError && claims?.claims?.sub) {
         targetUserId = claims.claims.sub;
+        isAuthenticated = true;
+      }
+    }
+
+    // For unauthenticated requests, only allow specific public actions
+    if (!isAuthenticated) {
+      if (!PUBLIC_ACTIONS.has(action)) {
+        return new Response(JSON.stringify({ error: "Authentication required" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // For public send-text, only allow template-based confirmations (not arbitrary messages)
+      if (action === "send-text") {
+        if (!tipo || !PUBLIC_TEMPLATE_TYPES.has(tipo) || !template_vars) {
+          return new Response(JSON.stringify({ error: "Public access only allowed for booking confirmations via templates" }), {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        // Accept user_id from body only for public template sends
+        if (!user_id) {
+          return new Response(JSON.stringify({ error: "Missing user_id" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        targetUserId = user_id;
+      }
+    } else {
+      // Authenticated: use the authenticated user's ID, ignore body user_id
+      // Exception: admins can act on behalf of other users
+      if (user_id && user_id !== targetUserId) {
+        // Check if caller is admin
+        const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+        const { data: roleData } = await adminClient
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", targetUserId)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (roleData) {
+          targetUserId = user_id; // Admin can act on behalf
+        }
+        // Non-admins: targetUserId stays as their own
       }
     }
 

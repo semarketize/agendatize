@@ -889,6 +889,18 @@ export type Database = {
           ultimo_agendamento: string
         }[]
       }
+      get_public_bloqueios: {
+        Args: { p_prestador_id: string }
+        Returns: {
+          ativo: boolean
+          data_fim: string
+          data_inicio: string
+          id: string
+          prestador_id: string
+          profissional_id: string
+          tipo: Database["public"]["Enums"]["tipo_bloqueio"]
+        }[]
+      }
       get_slots_for_date: {
         Args: {
           p_date_end: string
