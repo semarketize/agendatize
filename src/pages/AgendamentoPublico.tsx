@@ -473,6 +473,26 @@ export default function AgendamentoPublico() {
         }));
       } catch {}
 
+      // Fire WhatsApp confirmation (fire-and-forget)
+      try {
+        const nomeNeg = loja?.prestador_info?.nome_negocio || "";
+        const enderecoNeg = loja?.prestador_info?.endereco || "";
+        const dataStr = dataHora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+        const horaStr = dataHora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        const msgConfirm = `Olá ${clienteNome.trim()}! Seu agendamento em *${nomeNeg}* foi confirmado. 📅 ${dataStr} às ${horaStr}.\nServiço: ${selectedServico.nome}.${enderecoNeg ? `\n📍 ${enderecoNeg}` : ""}`;
+
+        supabase.functions.invoke("zapi-proxy", {
+          body: {
+            action: "send-text",
+            user_id: resolvedPrestadorId,
+            phone: clienteTelefone.trim(),
+            message: msgConfirm,
+            agendamento_id: inserted?.id || null,
+            tipo: "confirmacao",
+          },
+        }).catch(() => {});
+      } catch {}
+
       navigate("/agendamento-confirmado", {
         state: {
           servico: selectedServico,
