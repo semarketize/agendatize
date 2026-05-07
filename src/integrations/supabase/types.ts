@@ -699,6 +699,51 @@ export type Database = {
         }
         Relationships: []
       }
+      zapi_messages: {
+        Row: {
+          body: string | null
+          contact_name: string | null
+          created_at: string
+          direction: string
+          id: string
+          is_automation: boolean
+          media_mime: string | null
+          media_url: string | null
+          message_type: string
+          phone: string
+          user_id: string
+          zapi_message_id: string | null
+        }
+        Insert: {
+          body?: string | null
+          contact_name?: string | null
+          created_at?: string
+          direction: string
+          id?: string
+          is_automation?: boolean
+          media_mime?: string | null
+          media_url?: string | null
+          message_type?: string
+          phone: string
+          user_id: string
+          zapi_message_id?: string | null
+        }
+        Update: {
+          body?: string | null
+          contact_name?: string | null
+          created_at?: string
+          direction?: string
+          id?: string
+          is_automation?: boolean
+          media_mime?: string | null
+          media_url?: string | null
+          message_type?: string
+          phone?: string
+          user_id?: string
+          zapi_message_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
