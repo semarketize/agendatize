@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Calendar, DollarSign, Users, TrendingUp, Sparkles } from "lucide-react";
+import { Calendar, DollarSign, Users, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDashboardMetrics } from "@/hooks/useDashboardMetrics";
 import { formatCurrency } from "@/utils/dateUtils";
