@@ -1,4 +1,4 @@
-import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye, Bell, MessageCircle } from "lucide-react";
+import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye, Bell, MessageCircle, ContactRound } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -27,6 +27,7 @@ const menuItems = [
   { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
   { title: "Serviços", url: "/servicos", icon: Briefcase },
   { title: "Profissionais", url: "/profissionais", icon: Users },
+  { title: "Clientes", url: "/clientes", icon: ContactRound },
   { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
   { title: "WhatsApp", url: "/whatsapp", icon: MessageCircle },
   { title: "Configurações", url: "/configuracoes", icon: Settings },
