@@ -46,8 +46,10 @@ export default function Relatorios() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-foreground">Relatórios</h1>
-      <p className="text-sm text-muted-foreground -mt-4">Acompanhe métricas e desempenho do seu negócio</p>
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">Relatórios</h1>
+        <p className="text-sm text-muted-foreground">Acompanhe métricas e desempenho do seu negócio</p>
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
