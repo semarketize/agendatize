@@ -39,6 +39,7 @@ const CATEGORIES = [
 
 const VARIABLES = [
   { key: "{nome}", label: "Nome do cliente", sample: "Maria Silva" },
+  { key: "{primeiro_nome}", label: "Primeiro nome", sample: "Maria" },
   { key: "{telefone}", label: "Telefone", sample: "(11) 99999-9999" },
   { key: "{servico}", label: "Nome do serviço", sample: "Corte Feminino" },
   { key: "{data}", label: "Data do agendamento", sample: "15/06/2026" },
@@ -47,6 +48,9 @@ const VARIABLES = [
   { key: "{profissional}", label: "Profissional", sample: "Ana" },
   { key: "{nome_negocio}", label: "Nome do negócio", sample: "Studio Beauty" },
   { key: "{endereco}", label: "Endereço", sample: "Rua das Flores, 123" },
+  { key: "{total_gasto}", label: "Gasto total", sample: "R$ 1.250,00" },
+  { key: "{ticket_medio}", label: "Ticket médio", sample: "R$ 125,00" },
+  { key: "{dias_inativo}", label: "Dias inativo", sample: "15" },
 ];
 
 const DEFAULT_TEMPLATES: Omit<Template, "id">[] = [
