@@ -328,7 +328,7 @@ export default function Clientes() {
       await supabase.from("client_segments").insert({
         user_id: user.id,
         name: segmentName.trim(),
-        filters: advFilters,
+        filters: advFilters as any,
       });
     },
     onSuccess: () => {
