@@ -36,6 +36,51 @@ import { format } from "date-fns";
 import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
 import WhatsAppTemplates from "@/components/dashboard/WhatsAppTemplates";
 
+// Format phone with Brazilian mask (XX) XXXXX-XXXX
+function formatPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  // Remove country code 55 if present
+  const local = digits.startsWith("55") && digits.length > 11 ? digits.slice(2) : digits;
+  if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  return raw;
+}
+
+// Extract first name from full name
+function firstName(name: string): string {
+  return name.split(" ")[0] || name;
+}
+
+// Replace all template variables with real data + formatting + fallbacks
+function replaceTemplateVars(
+  text: string,
+  client: ClientSummary | null | undefined,
+  biz: { nome_negocio?: string | null; endereco?: string | null; whatsapp?: string | null } | null | undefined,
+  opts?: { isSample?: boolean }
+): string {
+  const nome = client?.cliente_nome || (opts?.isSample ? "Maria Silva" : "Cliente");
+  const telefone = client?.cliente_telefone
+    ? formatPhone(client.cliente_telefone)
+    : (opts?.isSample ? "(11) 99999-9999" : "");
+  const nomeNegocio = biz?.nome_negocio || (opts?.isSample ? "Seu Negócio" : "");
+  const endereco = biz?.endereco || "";
+
+  let msg = text;
+  msg = msg.replace(/{nome}/g, nome);
+  msg = msg.replace(/{primeiro_nome}/g, firstName(nome));
+  msg = msg.replace(/{telefone}/g, telefone);
+  msg = msg.replace(/{nome_negocio}/g, nomeNegocio);
+  msg = msg.replace(/{endereco}/g, endereco);
+  // CRM-specific variables
+  msg = msg.replace(/{total_agendamentos}/g, client?.total_agendamentos?.toString() || "0");
+  msg = msg.replace(/{total_gasto}/g, client?.total_gasto ? formatCurrency(client.total_gasto) : "R$ 0,00");
+  msg = msg.replace(/{ticket_medio}/g, client?.ticket_medio ? formatCurrency(client.ticket_medio) : "R$ 0,00");
+  msg = msg.replace(/{dias_inativo}/g, client?.dias_desde_ultimo?.toString() || "0");
+  // Clean up any remaining empty variable lines (e.g. {endereco} was empty)
+  msg = msg.replace(/\n\s*\n\s*\n/g, "\n\n");
+  return msg.trim();
+}
+
 interface WppTemplate {
   id: string;
   name: string;
@@ -296,12 +341,7 @@ export default function Clientes() {
     if (!bulkMsg.trim()) return "";
     const firstPhone = Array.from(selectedPhones)[0];
     const client = firstPhone ? clients.find(c => c.cliente_telefone === firstPhone) : null;
-    let msg = bulkMsg;
-    msg = msg.replace(/{nome}/g, client?.cliente_nome || "Maria Silva");
-    msg = msg.replace(/{telefone}/g, client?.cliente_telefone || "(11) 99999-9999");
-    msg = msg.replace(/{nome_negocio}/g, bizProfile?.nome_negocio || "Seu Negócio");
-    msg = msg.replace(/{endereco}/g, bizProfile?.endereco || "");
-    return msg;
+    return replaceTemplateVars(bulkMsg, client, bizProfile, { isSample: !client });
   }, [bulkMsg, selectedPhones, clients, bizProfile]);
 
   // Sync note text when clientNote loads
@@ -518,13 +558,8 @@ export default function Clientes() {
       const cleanPhone = phone.replace(/\D/g, "");
       const fullPhone = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
       try {
-        const clientName = clients.find((c) => c.cliente_telefone === phone)?.cliente_nome || "Cliente";
         const cl = clients.find((c) => c.cliente_telefone === phone);
-        let personalizedMsg = bulkMsg;
-        personalizedMsg = personalizedMsg.replace(/{nome}/g, cl?.cliente_nome || "Cliente");
-        personalizedMsg = personalizedMsg.replace(/{telefone}/g, phone);
-        personalizedMsg = personalizedMsg.replace(/{nome_negocio}/g, bizProfile?.nome_negocio || "");
-        personalizedMsg = personalizedMsg.replace(/{endereco}/g, bizProfile?.endereco || "");
+        const personalizedMsg = replaceTemplateVars(bulkMsg, cl, bizProfile);
         await supabase.functions.invoke("zapi-send", {
           body: {
             instance_id: zapiInstance.instance_id,
@@ -1081,10 +1116,19 @@ export default function Clientes() {
                 rows={4}
               />
               <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
-                Variáveis: <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{nome}")}>nome</Badge>
-                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{telefone}")}>telefone</Badge>
-                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{nome_negocio}")}>nome_negocio</Badge>
-                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{endereco}")}>endereco</Badge>
+                Variáveis:{" "}
+                {[
+                  { k: "{nome}", l: "nome" },
+                  { k: "{primeiro_nome}", l: "1º nome" },
+                  { k: "{telefone}", l: "telefone" },
+                  { k: "{nome_negocio}", l: "negócio" },
+                  { k: "{endereco}", l: "endereço" },
+                  { k: "{total_gasto}", l: "gasto total" },
+                  { k: "{ticket_medio}", l: "ticket médio" },
+                  { k: "{dias_inativo}", l: "dias inativo" },
+                ].map(v => (
+                  <Badge key={v.k} variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + v.k)}>{v.l}</Badge>
+                ))}
               </div>
             </div>
 
