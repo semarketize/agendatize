@@ -1,4 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSearchParams } from "react-router-dom";
 import PerfilTab from "@/components/configuracoes/PerfilTab";
 import HorariosTab from "@/components/configuracoes/HorariosTab";
 import CuponsTab from "@/components/configuracoes/CuponsTab";
@@ -8,10 +9,13 @@ import IntegracoesTab from "@/components/configuracoes/IntegracoesTab";
 import WhatsAppTab from "@/components/configuracoes/WhatsAppTab";
 
 export default function Configuracoes() {
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") || "perfil";
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold text-foreground">Configurações</h1>
-      <Tabs defaultValue="perfil">
+      <Tabs defaultValue={initialTab}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="perfil">Perfil</TabsTrigger>
           <TabsTrigger value="horarios">Horários</TabsTrigger>

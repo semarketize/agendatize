@@ -284,7 +284,7 @@ export default function WhatsAppChat() {
           Para usar o chat do WhatsApp, você precisa primeiro conectar sua instância
           escaneando o QR Code nas configurações.
         </p>
-        <Button onClick={() => navigate("/configuracoes")}>
+        <Button onClick={() => navigate("/configuracoes?tab=whatsapp")}>
           Ir para Configurações
         </Button>
       </div>
