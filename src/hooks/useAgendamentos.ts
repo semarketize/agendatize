@@ -98,3 +98,25 @@ export function useUpdateAgendamentoStatus() {
     },
   });
 }
+
+export function useUpdateAgendamento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<Pick<Agendamento, "servico_id" | "profissional_id" | "data_hora" | "data_fim" | "valor_final" | "observacoes" | "cliente_nome" | "cliente_telefone" | "cliente_email">>) => {
+      const { data, error } = await supabase
+        .from("agendamentos")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["agendamentos-mes"] });
+      qc.invalidateQueries({ queryKey: ["agendamentos-filtrados"] });
+      qc.invalidateQueries({ queryKey: ["dashboard-metrics"] });
+      qc.invalidateQueries({ queryKey: ["relatorios"] });
+    },
+  });
+}
