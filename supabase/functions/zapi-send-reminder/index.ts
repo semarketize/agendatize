@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     // Fetch Z-API instances for these prestadores
     const { data: instances } = await db
       .from("zapi_instances")
-      .select("user_id, instance_id, instance_token, connected")
+      .select("user_id, instance_id, instance_token, connected, message_templates")
       .in("user_id", prestadorIds)
       .eq("connected", true);
 
