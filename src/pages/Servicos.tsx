@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, Clock, DollarSign } from "lucide-react";
+import { Plus, Search, Clock, DollarSign, Briefcase } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,9 +28,12 @@ export default function Servicos() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-foreground">Meus Serviços</h1>
-        <Button onClick={openNew} className="bg-gradient-to-r from-primary to-secondary hover:opacity-90">
-          <Plus className="h-4 w-4 mr-1" /> Novo Serviço
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Meus Serviços</h1>
+          <p className="text-sm text-muted-foreground">Cadastre e gerencie os serviços que você oferece</p>
+        </div>
+        <Button onClick={openNew} className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-sm">
+          <Plus className="h-4 w-4 mr-2" /> Novo Serviço
         </Button>
       </div>
 
@@ -62,11 +65,26 @@ export default function Servicos() {
       )}
 
       {isLoading ? (
-        <p className="text-muted-foreground">Carregando...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="border-0 shadow-sm overflow-hidden">
+              <div className="h-36 bg-muted animate-pulse" />
+              <CardContent className="p-4 space-y-2">
+                <div className="h-5 w-32 bg-muted animate-pulse rounded" />
+                <div className="h-4 w-48 bg-muted animate-pulse rounded" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : filtered.length === 0 ? (
-        <Card className="border-0 shadow-lg">
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">Nenhum serviço encontrado. Crie o primeiro!</p>
+        <Card className="border-0 shadow-sm">
+          <CardContent className="py-16 text-center">
+            <Briefcase className="h-16 w-16 mx-auto mb-4 text-muted-foreground/30" />
+            <h3 className="text-lg font-semibold text-foreground mb-1">Nenhum serviço cadastrado</h3>
+            <p className="text-sm text-muted-foreground mb-4">Comece criando seu primeiro serviço.</p>
+            <Button variant="outline" onClick={openNew}>
+              <Plus className="mr-2 h-4 w-4" /> Criar Serviço
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -76,6 +94,7 @@ export default function Servicos() {
               key={s.id}
               onClick={() => openEdit(s)}
               className="border-0 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-200 cursor-pointer overflow-hidden"
+              style={{ borderBottom: `3px solid ${s.cor || "hsl(var(--primary))"}` }}
             >
               <div className="relative h-36">
                 {s.imagem_url ? (
@@ -101,7 +120,6 @@ export default function Servicos() {
                   </span>
                 </div>
               </CardContent>
-              <div className="h-1" style={{ backgroundColor: s.cor || "hsl(var(--primary))" }} />
             </Card>
           ))}
         </div>
