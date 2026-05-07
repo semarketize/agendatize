@@ -1007,17 +1007,17 @@ export default function Clientes() {
               <p className="text-xs text-muted-foreground">Use {"{nome}"} para personalizar com o nome do cliente</p>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Templates rápidos</Label>
+              <Label className="text-xs">Seus templates</Label>
               <div className="flex flex-wrap gap-1">
-                {[
-                  { label: "Reativação", text: "Olá {nome}! Sentimos sua falta 😊 Que tal agendar um horário? Temos novidades esperando por você!" },
-                  { label: "Promoção", text: "Olá {nome}! 🎉 Promoção especial: agende esta semana e ganhe 10% de desconto!" },
-                  { label: "Aniversário", text: "Feliz aniversário, {nome}! 🎂 Preparamos um presente especial para você. Agende e confira!" },
-                ].map((t) => (
-                  <Badge key={t.label} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.text)}>
-                    {t.label}
+                {(() => {
+                  const raw = localStorage.getItem(`wpp_templates_${user?.id}`);
+                  const tpls = raw ? JSON.parse(raw) as { name: string; body: string }[] : [];
+                  return tpls.map((t) => (
+                  <Badge key={t.name} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.body)}>
+                    {t.name}
                   </Badge>
-                ))}
+                  ));
+                })()}
               </div>
             </div>
           </div>
