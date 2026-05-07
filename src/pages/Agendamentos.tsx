@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Search, Phone, CheckCircle, XCircle, Clock, MessageCircle, Plus } from "lucide-react";
+import { Search, Phone, CheckCircle, XCircle, Clock, MessageCircle, Plus, CalendarX2, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAgendamentosFiltrados, useUpdateAgendamentoStatus, type AgendamentoWithServico } from "@/hooks/useAgendamentos";
 import { formatDateTime, formatCurrency } from "@/utils/dateUtils";
 import { toast } from "sonner";
@@ -50,9 +51,12 @@ export default function Agendamentos() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-foreground">Agendamentos</h1>
-        <Button onClick={() => setModalOpen(true)}>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Agendamentos</h1>
+          <p className="text-sm text-muted-foreground">Gerencie e acompanhe todos os seus agendamentos</p>
+        </div>
+        <Button onClick={() => setModalOpen(true)} className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-sm">
           <Plus className="mr-2 h-4 w-4" /> Novo Agendamento
         </Button>
       </div>
@@ -60,19 +64,19 @@ export default function Agendamentos() {
       <NovoAgendamentoModal open={modalOpen} onOpenChange={setModalOpen} />
 
       {/* Filters */}
-      <Card className="border-0 shadow-lg">
-        <CardContent className="pt-6">
+      <Card className="border-0 shadow-sm">
+        <CardContent className="pt-5 pb-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-              <label className="text-sm font-medium text-muted-foreground">De</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">De</label>
               <Input type="date" value={dateStart} onChange={(e) => setDateStart(e.target.value)} />
             </div>
             <div>
-              <label className="text-sm font-medium text-muted-foreground">Até</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Até</label>
               <Input type="date" value={dateEnd} onChange={(e) => setDateEnd(e.target.value)} />
             </div>
             <div>
-              <label className="text-sm font-medium text-muted-foreground">Status</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Status</label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -85,7 +89,7 @@ export default function Agendamentos() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium text-muted-foreground">Buscar</label>
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Buscar</label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
@@ -102,9 +106,34 @@ export default function Agendamentos() {
 
       {/* Results */}
       {isLoading ? (
-        <p className="text-muted-foreground text-center py-10">Carregando...</p>
+        <div className="grid gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="border-0 shadow-sm">
+              <CardContent className="py-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-5 w-40" />
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-56" />
+                  </div>
+                  <Skeleton className="h-8 w-20" />
+                  <Skeleton className="h-8 w-20" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : agendamentos.length === 0 ? (
-        <p className="text-muted-foreground text-center py-10">Nenhum agendamento encontrado.</p>
+        <Card className="border-0 shadow-sm">
+          <CardContent className="py-16 text-center">
+            <CalendarX2 className="h-16 w-16 mx-auto mb-4 text-muted-foreground/30" />
+            <h3 className="text-lg font-semibold text-foreground mb-1">Nenhum agendamento encontrado</h3>
+            <p className="text-sm text-muted-foreground mb-4">Tente ajustar os filtros ou crie um novo agendamento.</p>
+            <Button variant="outline" onClick={() => setModalOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" /> Criar Agendamento
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-4">
           {agendamentos.map((a) => (
@@ -136,8 +165,8 @@ function AgendamentoCard({
   const cfg = statusConfig[a.status || "agendado"];
 
   return (
-    <Card className="border-0 shadow-md hover:shadow-lg transition-shadow">
-      <CardContent className="py-4 flex flex-col md:flex-row md:items-center gap-4">
+    <Card className="border-0 shadow-sm hover:shadow-md transition-all duration-200">
+      <CardContent className="py-4 flex flex-col md:flex-row md:items-center gap-4 group">
         {/* Info */}
         <div className="flex-1 min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
