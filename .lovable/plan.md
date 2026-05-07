@@ -1,188 +1,115 @@
 
-# Integração Z-API — WhatsApp Automático
+## Objetivo
 
-## Visão Geral
-
-Cada tenant terá uma instância Z-API gerenciada pelo super-admin. O cliente vê apenas o status da conexão e o QR Code para parear o WhatsApp. Mensagens automáticas são enviadas nos momentos: confirmação, 1 dia antes, 1 hora antes e 15 minutos antes do agendamento.
+Mover a experiencia de WhatsApp de "aba em Configuracoes" para uma **pagina dedicada na sidebar** com interface estilo chat. Nas Configuracoes permanece apenas a conexao (QR code) e templates. A nova pagina mostra conversas, permite enviar texto/imagem/audio e exibe mensagens de automacao.
 
 ---
 
-## 1. Secrets necessários
+## 1. Banco de dados -- nova tabela `zapi_messages`
 
-Antes de qualquer código, precisaremos de **2 secrets**:
-
-| Secret | Descrição |
-|--------|-----------|
-| `ZAPI_CLIENT_TOKEN` | Token de segurança da conta Z-API (header `Client-Token`) |
-| `ZAPI_PARTNER_TOKEN` | Token de parceiro integrador (se usar a API de parceiro para criar instâncias) — opcional, pode cadastrar instâncias manualmente no painel Z-API |
-
----
-
-## 2. Migração SQL — tabela `zapi_instances`
+A Z-API nao armazena mensagens. Precisamos capturar tudo via webhook e gravar localmente.
 
 ```sql
-create table public.zapi_instances (
+create table public.zapi_messages (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  instance_id text not null,        -- instanceId da Z-API
-  instance_token text not null,     -- token da instância
-  instance_name text,               -- nome descritivo
-  connected boolean not null default false,
-  phone_connected text,             -- número que pareceu
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique(user_id)
+  user_id uuid not null,              -- dono da instancia
+  phone text not null,                -- numero do contato (ex: 5511999999999)
+  direction text not null,            -- 'incoming' | 'outgoing'
+  message_type text not null default 'text', -- text | image | audio | video | document
+  body text,                          -- texto da mensagem
+  media_url text,                     -- URL da midia (Z-API hospeda 30 dias)
+  media_mime text,
+  zapi_message_id text,               -- messageId retornado pela Z-API
+  is_automation boolean default false, -- true se veio de confirmacao/lembrete
+  created_at timestamptz default now()
 );
 
-alter table public.zapi_instances enable row level security;
+create index idx_zapi_messages_user_phone on zapi_messages(user_id, phone, created_at desc);
 
--- Admin pode tudo
-create policy "Admins manage all zapi instances"
-  on public.zapi_instances for all to authenticated
-  using (has_role(auth.uid(), 'admin'::app_role))
-  with check (has_role(auth.uid(), 'admin'::app_role));
+alter table zapi_messages enable row level security;
+-- Users read own messages
+create policy "Users read own messages" on zapi_messages for select to authenticated using (auth.uid() = user_id);
+-- Service role inserts (webhook + proxy)
+create policy "Service inserts messages" on zapi_messages for insert to service_role with check (true);
 
--- Usuário vê apenas a própria instância (somente leitura)
-create policy "Users can read own zapi instance"
-  on public.zapi_instances for select to authenticated
-  using (auth.uid() = user_id);
+-- Enable realtime for live chat updates
+alter publication supabase_realtime add table public.zapi_messages;
 ```
 
-Tabela de log de mensagens enviadas:
+## 2. Edge Function -- `zapi-webhook`
 
-```sql
-create table public.zapi_message_log (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null,
-  agendamento_id uuid not null,
-  tipo text not null,  -- 'confirmacao', 'lembrete_1d', 'lembrete_1h', 'lembrete_15m'
-  telefone_destino text not null,
-  status text not null default 'sent',  -- 'sent', 'failed'
-  error_details text,
-  sent_at timestamptz not null default now()
-);
+Nova edge function que recebe webhooks da Z-API (on-message-received e on-message-send).
 
-alter table public.zapi_message_log enable row level security;
+- Recebe POST da Z-API com payload da mensagem
+- Identifica o `user_id` pelo `instanceId` (lookup em `zapi_instances`)
+- Salva em `zapi_messages` com direction, type, body, media_url
+- Retorna 200 rapidamente
 
-create policy "Users can read own message logs"
-  on public.zapi_message_log for select to authenticated
-  using (auth.uid() = user_id or has_role(auth.uid(), 'admin'::app_role));
+Apos deploy, a funcao `zapi-proxy` ganha uma nova action `setup-webhooks` que configura os webhooks da instancia para apontar para esta edge function.
 
-create policy "Edge functions can insert logs"
-  on public.zapi_message_log for insert to authenticated
-  with check (true);
-```
+## 3. Atualizar `zapi-proxy` -- novas actions
 
----
+Adicionar ao edge function existente:
 
-## 3. Edge Functions
+- **`get-chats`** -- chama `GET /chats?page=1&pageSize=50` na Z-API para listar conversas
+- **`send-image`** -- `POST /send-image` com `{ phone, image (URL) }`
+- **`send-audio`** -- `POST /send-audio` com `{ phone, audio (URL) }`
+- **`get-contact-photo`** -- `GET /profile-picture/{phone}` para foto do contato
+- **`setup-webhooks`** -- configura webhooks da instancia apontando para `zapi-webhook`
 
-### 3a. `zapi-proxy` — Proxy seguro para chamadas Z-API
+Todas as mensagens enviadas (texto/imagem/audio) tambem sao salvas em `zapi_messages` com direction=outgoing.
 
-Uma edge function que recebe ações e faz o proxy para a Z-API, protegendo as credenciais da instância no servidor. Ações:
+## 4. Sidebar -- adicionar item "WhatsApp"
 
-- `get-status` — Consulta status da instância (`GET /status`)
-- `get-qrcode` — Busca QR Code em base64 (`GET /qr-code/image`)
-- `send-text` — Envia mensagem de texto (`POST /send-text`)
+No `AppSidebar.tsx`, adicionar item de menu **WhatsApp** (icone MessageCircle) apontando para `/whatsapp`.
 
-O frontend nunca vê o `instanceId`, `token` ou `Client-Token`. A edge function busca esses dados do banco.
+## 5. Nova pagina `/whatsapp` -- `WhatsAppChat.tsx`
 
-### 3b. `zapi-send-reminder` — Envio de lembretes agendados
+Layout dividido em 2 paineis (estilo WhatsApp Web):
 
-Edge function chamada via `pg_cron` a cada 15 minutos. Ela:
+**Painel esquerdo -- Lista de conversas:**
+- Busca chats via action `get-chats` no proxy
+- Mostra nome, ultima mensagem, hora, badge de nao lidas
+- Barra de busca para filtrar contatos
+- Mensagens de automacao aparecem com badge especial
 
-1. Busca agendamentos futuros com status `agendado` ou `confirmado`
-2. Verifica quais lembretes já foram enviados (via `zapi_message_log`)
-3. Envia os lembretes pendentes nos momentos certos:
-   - **Confirmação**: imediata (chamada diretamente quando o agendamento é criado)
-   - **1 dia antes**: quando `data_hora - now() <= 24h` e `> 23h`
-   - **1 hora antes**: quando `data_hora - now() <= 1h` e `> 45min`
-   - **15 min antes**: quando `data_hora - now() <= 15min` e `> 0`
-4. Registra cada envio em `zapi_message_log`
+**Painel direito -- Conversa ativa:**
+- Header com nome do contato e foto
+- Lista de mensagens (lidas de `zapi_messages` via Supabase, com realtime subscription)
+- Bolhas estilo WhatsApp (verdes para enviadas, brancas para recebidas)
+- Tipos de mensagem renderizados: texto, imagem (clicavel), audio (player inline)
+- Input bar com:
+  - Campo de texto + Enter para enviar
+  - Botao de imagem (upload -> storage bucket -> envia URL)
+  - Botao de audio (gravar via MediaRecorder -> upload -> envia URL)
+  - Botao de enviar
 
-### 3c. `zapi-webhook` — Recebe webhooks da Z-API (opcional/futuro)
+**Estado desconectado:**
+- Se instancia nao conectada, mostra aviso com link para Configuracoes para escanear QR code
 
-Para atualizar o status de conexão automaticamente quando o WhatsApp desconectar.
+## 6. Storage bucket para midias enviadas
 
----
+Criar bucket `whatsapp-media` (publico) para hospedar imagens e audios que o usuario envia, pois a Z-API precisa de uma URL publica.
 
-## 4. Painel do Cliente — Aba "WhatsApp" em Configurações
+## 7. Configuracoes -- simplificar WhatsAppTab
 
-Nova aba nas configurações do prestador com 3 estados:
+Manter apenas:
+- Status de conexao + QR code + desconectar
+- Editor de templates de mensagem
+- Botao "Configurar Webhooks" (chama action `setup-webhooks`)
+- Remover a tabela de log de mensagens (agora fica no chat)
 
-1. **Sem instância configurada**: Mensagem "Aguardando configuração pela equipe. Entre em contato via WhatsApp para ativar."
-2. **Instância configurada, não conectada**: Exibe o QR Code para o prestador escanear com o celular. Botão de "Atualizar Status". Polling automático a cada 5s.
-3. **Conectada**: Badge verde "Conectado", número pareado, opção de desconectar.
+## 8. Rota no App.tsx
 
-Também exibe um log simplificado das últimas mensagens enviadas automaticamente.
-
----
-
-## 5. Painel Admin — Gerenciamento de Instâncias Z-API
-
-Nova página `/admin/whatsapp` no menu admin:
-
-- **Lista de todos os tenants** com status da instância (conectada/desconectada/sem instância)
-- **Formulário para vincular instância**: seleciona o usuário, insere `instanceId` e `token` da Z-API (dados que o admin copia do painel Z-API)
-- **Ações**: testar conexão, remover instância, ver logs de mensagens
-- Link no `AdminSidebar` com ícone de mensagem
+Adicionar rota `/whatsapp` dentro do `AppLayout`.
 
 ---
 
-## 6. Mensagens automáticas — Templates
+## Detalhes tecnicos
 
-As mensagens seguem este formato (personalizáveis futuramente):
-
-**Confirmação:**
-> Olá {cliente_nome}! Seu agendamento em {nome_negocio} foi confirmado. 📅 {data} às {hora}. Serviço: {servico}. {endereco ? "📍 " + endereco : ""}
-
-**Lembrete 1 dia:**
-> Lembrete: seu agendamento em {nome_negocio} é amanhã! 📅 {data} às {hora}. Serviço: {servico}. {endereco}
-
-**Lembrete 1 hora:**
-> Falta apenas 1 hora para seu agendamento em {nome_negocio}! ⏰ {hora}. {endereco}
-
-**Lembrete 15 min:**
-> Seu agendamento em {nome_negocio} começa em 15 minutos! ⏰ {hora}. {endereco}
-
----
-
-## 7. Disparo na confirmação do agendamento
-
-Alterar o fluxo de confirmação em `AgendamentoPublico.tsx`: após inserir o agendamento com sucesso, invocar `supabase.functions.invoke('zapi-proxy', { body: { action: 'send-text', ... } })` para enviar a mensagem de confirmação imediatamente (fire-and-forget, sem bloquear o fluxo).
-
----
-
-## 8. Cron Job para lembretes
-
-Usar `pg_cron` + `pg_net` para chamar `zapi-send-reminder` a cada 15 minutos automaticamente.
-
----
-
-## Arquivos criados/editados
-
-| Arquivo | Ação |
-|---------|------|
-| Migração SQL | Nova — `zapi_instances`, `zapi_message_log` |
-| `supabase/functions/zapi-proxy/index.ts` | Novo |
-| `supabase/functions/zapi-send-reminder/index.ts` | Novo |
-| `src/components/configuracoes/WhatsAppTab.tsx` | Novo |
-| `src/pages/Configuracoes.tsx` | Editar — add aba WhatsApp |
-| `src/pages/admin/AdminWhatsApp.tsx` | Novo |
-| `src/components/admin/AdminSidebar.tsx` | Editar — add link WhatsApp |
-| `src/pages/AgendamentoPublico.tsx` | Editar — disparo de confirmação |
-| `src/App.tsx` | Editar — add rota `/admin/whatsapp` |
-| Insert SQL (pg_cron) | Inserir job de cron |
-
----
-
-## Ordem de implementação
-
-1. Solicitar secrets (`ZAPI_CLIENT_TOKEN`)
-2. Criar migração SQL (tabelas + RLS)
-3. Criar edge function `zapi-proxy`
-4. Criar WhatsAppTab no painel do cliente
-5. Criar AdminWhatsApp no painel admin
-6. Criar edge function `zapi-send-reminder`
-7. Configurar pg_cron
-8. Integrar disparo de confirmação no fluxo de agendamento
+- **Realtime**: `zapi_messages` tera realtime habilitado para que novas mensagens aparecam instantaneamente no chat
+- **Audio recording**: Usa `MediaRecorder` API do browser, grava em webm/ogg, faz upload para bucket, envia URL via `send-audio`
+- **Image upload**: Usa input file, upload para bucket `whatsapp-media`, envia URL via `send-image`
+- **Webhook security**: O endpoint `zapi-webhook` valida presenca de headers esperados da Z-API
+- **Phone formatting**: Normaliza numeros para formato internacional (55 + DDD + numero)
+- **Mobile responsive**: Em mobile, lista de conversas ocupa tela toda; ao clicar em contato, abre conversa com botao voltar
