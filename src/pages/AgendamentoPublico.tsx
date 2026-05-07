@@ -456,7 +456,7 @@ export default function AgendamentoPublico() {
         valor_desconto: desconto > 0 ? desconto : 0,
         cupom_aplicado: cupomAplicado?.codigo || null,
         aceite_termos: aceiteTermos,
-      }).select("token_cancelamento, token_avaliacao").single();
+      }).select("id, token_cancelamento, token_avaliacao").single();
 
       if (error) throw error;
 
