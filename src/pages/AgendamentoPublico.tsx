@@ -611,7 +611,7 @@ export default function AgendamentoPublico() {
   };
 
   return (
-    <div className="min-h-screen pb-20 booking-bg-pattern" style={{ backgroundColor: corFundo }}>
+    <div className="min-h-screen pb-20 booking-bg-pattern overflow-x-hidden" style={{ backgroundColor: corFundo }}>
       {/* ========== BANNER + PROFILE CARD ========== */}
       <div className="relative">
         <div
@@ -1359,12 +1359,12 @@ export default function AgendamentoPublico() {
                   </div>
                 </div>
 
-                <div className="flex gap-3 mt-6">
-                  <Button variant="outline" onClick={() => goToStep(3)} className="flex-1 rounded-xl h-11">
+                <div className="grid grid-cols-[minmax(88px,0.8fr)_minmax(0,1.6fr)] gap-3 mt-6 w-full max-w-full overflow-hidden">
+                  <Button variant="outline" onClick={() => goToStep(3)} className="w-full min-w-0 rounded-xl h-11 px-3">
                     <ChevronLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
                   <Button
-                    className="flex-1 rounded-xl h-12 text-base font-semibold btn-shimmer"
+                    className="w-full min-w-0 rounded-xl h-12 px-3 sm:px-4 text-sm sm:text-base font-semibold btn-shimmer"
                     disabled={submitting}
                     onClick={confirmar}
                     style={{
@@ -1373,9 +1373,10 @@ export default function AgendamentoPublico() {
                       color: "white",
                     }}
                   >
-                    <span className="flex items-center gap-2">
-                      {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShieldCheck className="h-5 w-5" />}
-                      Confirmar Agendamento
+                    <span className="flex min-w-0 items-center justify-center gap-2">
+                      {submitting ? <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin" /> : <ShieldCheck className="h-5 w-5 flex-shrink-0" />}
+                      <span className="hidden min-[360px]:inline">Confirmar Agendamento</span>
+                      <span className="min-[360px]:hidden">Confirmar</span>
                     </span>
                   </Button>
                 </div>
