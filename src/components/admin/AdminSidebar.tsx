@@ -33,7 +33,6 @@ export function AdminSidebar() {
   const location = useLocation();
 
   return (
-    <Sidebar collapsible="icon">
     <Sidebar collapsible="none">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
