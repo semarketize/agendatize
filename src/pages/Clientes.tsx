@@ -36,6 +36,13 @@ import { format } from "date-fns";
 import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
 import WhatsAppTemplates from "@/components/dashboard/WhatsAppTemplates";
 
+interface WppTemplate {
+  id: string;
+  name: string;
+  category: string;
+  body: string;
+}
+
 interface ClientSummary {
   cliente_nome: string;
   cliente_telefone: string;
@@ -120,6 +127,7 @@ export default function Clientes() {
   const [bulkMsgOpen, setBulkMsgOpen] = useState(false);
   const [bulkMsg, setBulkMsg] = useState("");
   const [bulkSending, setBulkSending] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
 
   // Advanced filters
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -259,6 +267,42 @@ export default function Clientes() {
     },
     enabled: !!user?.id,
   });
+
+  // Fetch business profile for template variables
+  const { data: bizProfile } = useQuery({
+    queryKey: ["biz-profile", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("nome_negocio, endereco, whatsapp")
+        .eq("id", user!.id)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+
+  // Load saved templates
+  const savedTemplates = useMemo<WppTemplate[]>(() => {
+    if (!user?.id) return [];
+    try {
+      const raw = localStorage.getItem(`wpp_templates_${user.id}`);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  }, [user?.id, bulkMsgOpen]);
+
+  // Build preview with real client data
+  const bulkPreview = useMemo(() => {
+    if (!bulkMsg.trim()) return "";
+    const firstPhone = Array.from(selectedPhones)[0];
+    const client = firstPhone ? clients.find(c => c.cliente_telefone === firstPhone) : null;
+    let msg = bulkMsg;
+    msg = msg.replace(/{nome}/g, client?.cliente_nome || "Maria Silva");
+    msg = msg.replace(/{telefone}/g, client?.cliente_telefone || "(11) 99999-9999");
+    msg = msg.replace(/{nome_negocio}/g, bizProfile?.nome_negocio || "Seu Negócio");
+    msg = msg.replace(/{endereco}/g, bizProfile?.endereco || "");
+    return msg;
+  }, [bulkMsg, selectedPhones, clients, bizProfile]);
 
   // Sync note text when clientNote loads
   useMemo(() => {
@@ -475,7 +519,12 @@ export default function Clientes() {
       const fullPhone = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
       try {
         const clientName = clients.find((c) => c.cliente_telefone === phone)?.cliente_nome || "Cliente";
-        const personalizedMsg = bulkMsg.replace(/{nome}/g, clientName);
+        const cl = clients.find((c) => c.cliente_telefone === phone);
+        let personalizedMsg = bulkMsg;
+        personalizedMsg = personalizedMsg.replace(/{nome}/g, cl?.cliente_nome || "Cliente");
+        personalizedMsg = personalizedMsg.replace(/{telefone}/g, phone);
+        personalizedMsg = personalizedMsg.replace(/{nome_negocio}/g, bizProfile?.nome_negocio || "");
+        personalizedMsg = personalizedMsg.replace(/{endereco}/g, bizProfile?.endereco || "");
         await supabase.functions.invoke("zapi-send", {
           body: {
             instance_id: zapiInstance.instance_id,
@@ -990,36 +1039,63 @@ export default function Clientes() {
 
       {/* Bulk message dialog */}
       <Dialog open={bulkMsgOpen} onOpenChange={setBulkMsgOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Enviar Mensagem em Massa</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">{selectedPhones.size} clientes selecionados</p>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-medium">Usar template salvo</Label>
+              <Select
+                value={selectedTemplateId}
+                onValueChange={(id) => {
+                  setSelectedTemplateId(id);
+                  const tpl = savedTemplates.find(t => t.id === id);
+                  if (tpl) setBulkMsg(tpl.body);
+                }}
+              >
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Selecione um template..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {savedTemplates.length === 0 && (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum template salvo. Crie na aba Templates.</div>
+                  )}
+                  {savedTemplates.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <div className="space-y-2">
               <Label>Mensagem</Label>
               <Textarea
                 value={bulkMsg}
-                onChange={(e) => setBulkMsg(e.target.value)}
+                onChange={(e) => { setBulkMsg(e.target.value); setSelectedTemplateId(""); }}
                 placeholder="Olá {nome}! Temos uma promoção especial..."
                 rows={4}
               />
-              <p className="text-xs text-muted-foreground">Use {"{nome}"} para personalizar com o nome do cliente</p>
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs">Seus templates</Label>
-              <div className="flex flex-wrap gap-1">
-                {(() => {
-                  const raw = localStorage.getItem(`wpp_templates_${user?.id}`);
-                  const tpls = raw ? JSON.parse(raw) as { name: string; body: string }[] : [];
-                  return tpls.map((t) => (
-                  <Badge key={t.name} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.body)}>
-                    {t.name}
-                  </Badge>
-                  ));
-                })()}
+              <div className="flex flex-wrap gap-1 text-xs text-muted-foreground">
+                Variáveis: <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{nome}")}>nome</Badge>
+                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{telefone}")}>telefone</Badge>
+                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{nome_negocio}")}>nome_negocio</Badge>
+                <Badge variant="outline" className="text-[10px] cursor-pointer" onClick={() => setBulkMsg(m => m + "{endereco}")}>endereco</Badge>
               </div>
             </div>
+
+            {bulkMsg.trim() && (
+              <div className="space-y-1">
+                <Label className="text-xs font-medium">Preview (dados do 1º cliente selecionado)</Label>
+                <div className="rounded-lg bg-[#dcf8c6] p-3 text-sm whitespace-pre-wrap text-foreground border">
+                  {bulkPreview}
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBulkMsgOpen(false)}>Cancelar</Button>
