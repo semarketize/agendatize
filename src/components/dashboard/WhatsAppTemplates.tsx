@@ -171,7 +171,7 @@ export default function WhatsAppTemplates() {
   const replaceVars = (text: string) => {
     let result = text;
     VARIABLES.forEach((v) => {
-      result = result.replaceAll(v.key, v.sample);
+      result = result.split(v.key).join(v.sample);
     });
     return result;
   };
