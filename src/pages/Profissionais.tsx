@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, Mail, Phone, Percent, DollarSign } from "lucide-react";
+import { Plus, Search, Mail, Phone, Percent, DollarSign, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,9 +30,12 @@ export default function Profissionais() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-foreground">Minha Equipe</h1>
-        <Button onClick={openNew} className="bg-gradient-to-r from-primary to-secondary hover:opacity-90">
-          <Plus className="h-4 w-4 mr-1" /> Adicionar Profissional
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Minha Equipe</h1>
+          <p className="text-sm text-muted-foreground">Gerencie seus profissionais e comissões</p>
+        </div>
+        <Button onClick={openNew} className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-sm">
+          <Plus className="h-4 w-4 mr-2" /> Adicionar Profissional
         </Button>
       </div>
 
@@ -42,11 +45,28 @@ export default function Profissionais() {
       </div>
 
       {isLoading ? (
-        <p className="text-muted-foreground">Carregando...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <Card key={i} className="border-0 shadow-sm">
+              <CardContent className="p-5 flex items-start gap-4">
+                <div className="w-14 h-14 rounded-full bg-muted animate-pulse" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-5 w-28 bg-muted animate-pulse rounded" />
+                  <div className="h-4 w-40 bg-muted animate-pulse rounded" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : filtered.length === 0 ? (
-        <Card className="border-0 shadow-lg">
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground">Nenhum profissional encontrado. Adicione o primeiro!</p>
+        <Card className="border-0 shadow-sm">
+          <CardContent className="py-16 text-center">
+            <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground/30" />
+            <h3 className="text-lg font-semibold text-foreground mb-1">Nenhum profissional cadastrado</h3>
+            <p className="text-sm text-muted-foreground mb-4">Adicione membros da sua equipe para gerenciar a agenda.</p>
+            <Button variant="outline" onClick={openNew}>
+              <Plus className="mr-2 h-4 w-4" /> Adicionar Profissional
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -56,6 +76,7 @@ export default function Profissionais() {
               key={p.id}
               onClick={() => openEdit(p)}
               className="border-0 shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all duration-200 cursor-pointer"
+              style={{ borderLeft: `3px solid ${p.cor || "#10b981"}` }}
             >
               <CardContent className="p-5">
                 <div className="flex items-start gap-4">
@@ -63,7 +84,7 @@ export default function Profissionais() {
                     <img src={p.foto_perfil_url} alt={p.nome} className="w-14 h-14 rounded-full object-cover" />
                   ) : (
                     <div
-                      className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg"
+                      className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-sm"
                       style={{ backgroundColor: p.cor || "#10b981" }}
                     >
                       {getInitials(p.nome)}
