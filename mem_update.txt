@@ -1,0 +1,13 @@
+---
+name: Z-API WhatsApp Chat
+description: Full WhatsApp chat interface with webhook message capture, text/image/audio sending, realtime updates
+type: feature
+---
+- Dedicated /whatsapp page in sidebar with WhatsApp Web-style chat UI
+- Messages stored in `zapi_messages` table (realtime enabled) since Z-API doesn't persist messages
+- `zapi-webhook` edge function receives incoming/outgoing messages via Z-API webhooks
+- `zapi-proxy` extended with: get-chats, send-image, send-audio, get-contact-photo, setup-webhooks
+- `whatsapp-media` storage bucket for uploaded images/audio (public, user-scoped)
+- Settings tab retains QR code connection, templates editor, and webhook setup button
+- Mobile responsive: list view → chat view with back button
+- Audio recording via MediaRecorder API, uploaded to storage then sent as URL
