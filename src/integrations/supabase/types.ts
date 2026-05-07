@@ -889,6 +889,19 @@ export type Database = {
           ultimo_agendamento: string
         }[]
       }
+      get_public_avaliacoes: {
+        Args: { p_prestador_id: string }
+        Returns: {
+          agendamento_id: string
+          cliente_nome: string
+          comentario: string
+          created_at: string
+          id: string
+          nota: number
+          prestador_id: string
+          profissional_id: string
+        }[]
+      }
       get_public_bloqueios: {
         Args: { p_prestador_id: string }
         Returns: {

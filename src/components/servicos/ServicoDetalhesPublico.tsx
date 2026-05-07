@@ -32,12 +32,11 @@ export default function ServicoDetalhesPublico({ servico, open, onClose, onAgend
     if (!open || !servico?.id || !prestadorId) return;
     setImgIndex(0);
     supabase
-      .from("avaliacoes")
-      .select("nota, comentario, cliente_nome, created_at")
-      .eq("prestador_id", prestadorId)
-      .order("created_at", { ascending: false })
-      .limit(5)
-      .then(({ data }) => setAvaliacoes(data || []));
+      .rpc("get_public_avaliacoes", { p_prestador_id: prestadorId })
+      .then(({ data }) => {
+        const sorted = (data as any[] || []).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5);
+        setAvaliacoes(sorted);
+      });
   }, [open, servico?.id, prestadorId]);
 
   if (!servico) return null;

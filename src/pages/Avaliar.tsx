@@ -44,13 +44,11 @@ export default function Avaliar() {
       setAgendamento(ag);
 
       // Check if already reviewed
-      const { data: existing } = await supabase
-        .from("avaliacoes")
-        .select("id")
-        .eq("agendamento_id", ag.id)
-        .maybeSingle();
+      // Use RPC that doesn't expose tokens
+      const { data: existingReviews } = await supabase.rpc("get_public_avaliacoes" as any, { p_prestador_id: ag.prestador_id });
+      const alreadyExists = (existingReviews as any[] || []).some((r: any) => r.agendamento_id === ag.id);
 
-      if (existing) {
+      if (alreadyExists) {
         setAlreadyReviewed(true);
         setLoading(false);
         return;
