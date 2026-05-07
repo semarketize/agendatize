@@ -208,6 +208,36 @@ export type Database = {
           },
         ]
       }
+      client_notes: {
+        Row: {
+          client_phone: string
+          created_at: string
+          id: string
+          note: string | null
+          tags: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          client_phone: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          tags?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_phone?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          tags?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       configuracao_horario: {
         Row: {
           ativo: boolean | null
@@ -777,6 +807,23 @@ export type Database = {
           profissional_id: string
           servico_id: string
           status: Database["public"]["Enums"]["status_agendamento"]
+        }[]
+      }
+      get_client_summary: {
+        Args: { p_prestador_id: string }
+        Returns: {
+          cliente_email: string
+          cliente_nome: string
+          cliente_telefone: string
+          dias_desde_ultimo: number
+          nota_media: number
+          primeiro_agendamento: string
+          status_cliente: string
+          ticket_medio: number
+          total_agendamentos: number
+          total_cancelamentos: number
+          total_gasto: number
+          ultimo_agendamento: string
         }[]
       }
       get_slots_for_date: {
