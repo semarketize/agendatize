@@ -1,4 +1,4 @@
-import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye, Bell, ContactRound } from "lucide-react";
+import { LayoutDashboard, Calendar, Briefcase, Users, BarChart3, Settings, Store, Copy, Check, LogOut, Shield, Eye, ContactRound } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -13,6 +13,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -28,16 +29,36 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const menuItems = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
-  { title: "Serviços", url: "/servicos", icon: Briefcase },
-  { title: "Profissionais", url: "/profissionais", icon: Users },
-  { title: "Clientes", url: "/clientes", icon: ContactRound },
-  { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
-  { title: "WhatsApp", url: "/whatsapp", icon: WhatsAppIcon },
-  { title: "Configurações", url: "/configuracoes", icon: Settings },
-  { title: "Preview Loja", url: "/preview-loja", icon: Eye },
+const menuGroups = [
+  {
+    label: "Principal",
+    items: [
+      { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
+      { title: "Agendamentos", url: "/agendamentos", icon: Calendar },
+    ],
+  },
+  {
+    label: "Negócio",
+    items: [
+      { title: "Serviços", url: "/servicos", icon: Briefcase },
+      { title: "Profissionais", url: "/profissionais", icon: Users },
+      { title: "Clientes", url: "/clientes", icon: ContactRound },
+    ],
+  },
+  {
+    label: "Ferramentas",
+    items: [
+      { title: "Relatórios", url: "/relatorios", icon: BarChart3 },
+      { title: "WhatsApp", url: "/whatsapp", icon: WhatsAppIcon },
+    ],
+  },
+  {
+    label: "Sistema",
+    items: [
+      { title: "Configurações", url: "/configuracoes", icon: Settings },
+      { title: "Preview Loja", url: "/preview-loja", icon: Eye },
+    ],
+  },
 ];
 
 interface AppSidebarProps {
@@ -83,44 +104,57 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
   };
 
   return (
-    <Sidebar collapsible="none">
-      <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2">
+    <Sidebar collapsible="none" className="border-r border-border/50">
+      <SidebarHeader className="p-4 pb-2">
+        <div className="flex items-center gap-2 px-1">
           <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
         </div>
       </SidebarHeader>
 
-      <SidebarSeparator />
-
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {menuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={location.pathname === item.url}
-                    tooltip={item.title}
-                  >
-                    <NavLink
-                      to={item.url}
-                      end
-                      className="transition-all duration-200 relative"
-                      activeClassName="bg-primary text-primary-foreground shadow-sm"
+        {menuGroups.map((group) => (
+          <SidebarGroup key={group.label} className="py-1">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-semibold px-3">
+              {group.label}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={location.pathname === item.url}
+                      tooltip={item.title}
                     >
-                      <item.icon className="h-5 w-5" />
-                      <span className="font-medium">{item.title}</span>
-                      {item.url === "/agendamentos" && novosAgendamentos > 0 && (
-                        <Badge className="ml-auto bg-destructive text-destructive-foreground text-[10px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center">
-                          {novosAgendamentos > 9 ? "9+" : novosAgendamentos}
-                        </Badge>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-              {isAdmin && (
+                      <NavLink
+                        to={item.url}
+                        end
+                        className="transition-all duration-200 relative"
+                        activeClassName="bg-primary text-primary-foreground shadow-sm"
+                      >
+                        <item.icon className="h-4 w-4" />
+                        <span className="text-sm">{item.title}</span>
+                        {item.url === "/agendamentos" && novosAgendamentos > 0 && (
+                          <Badge className="ml-auto bg-destructive text-destructive-foreground text-[10px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center">
+                            {novosAgendamentos > 9 ? "9+" : novosAgendamentos}
+                          </Badge>
+                        )}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+
+        {isAdmin && (
+          <SidebarGroup className="py-1">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-widest text-muted-foreground/60 font-semibold px-3">
+              Administração
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
@@ -132,57 +166,57 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
                       className="transition-all duration-200"
                       activeClassName="bg-primary text-primary-foreground shadow-sm"
                     >
-                      <Shield className="h-5 w-5" />
-                      <span className="font-medium">Admin</span>
+                      <Shield className="h-4 w-4" />
+                      <span className="text-sm">Painel Admin</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
-      <SidebarSeparator />
+      <SidebarFooter className="p-3 space-y-2 border-t border-border/50">
+        <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-2.5">
+          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-primary-foreground text-sm font-bold shrink-0">
+            {(user?.user_metadata?.full_name || user?.email || "U").charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground truncate">{user?.user_metadata?.full_name || "Usuário"}</p>
+            <p className="text-[11px] text-muted-foreground truncate">{user?.email}</p>
+          </div>
+        </div>
 
-      <SidebarFooter className="p-3 space-y-3">
-          <>
-            <div className="rounded-lg bg-muted p-3">
-              <p className="text-sm font-medium text-foreground truncate">{user?.user_metadata?.full_name || "Usuário"}</p>
-              <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">Ações Rápidas</p>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-secondary hover:bg-secondary/10"
-                onClick={() => window.open(lojaSlug ? `/agendamento/${lojaSlug}` : `/agendamento-publico?prestador=${user?.id}`, "_blank")}
-              >
-                <Store className="h-4 w-4" />
-                Visualizar Loja
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-primary hover:bg-primary/10"
-                onClick={handleCopyLink}
-              >
-                {linkCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                {linkCopied ? "Link Copiado!" : "Copiar Link"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-destructive hover:bg-destructive/10"
-                onClick={handleSignOut}
-              >
-                <LogOut className="h-4 w-4" />
-                Sair
-              </Button>
-            </div>
-          </>
+        <div className="grid grid-cols-3 gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs gap-1 text-muted-foreground hover:text-secondary hover:bg-secondary/10"
+            onClick={() => window.open(lojaSlug ? `/agendamento/${lojaSlug}` : `/agendamento-publico?prestador=${user?.id}`, "_blank")}
+          >
+            <Store className="h-3.5 w-3.5" />
+            Loja
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs gap-1 text-muted-foreground hover:text-primary hover:bg-primary/10"
+            onClick={handleCopyLink}
+          >
+            {linkCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {linkCopied ? "Copiado" : "Link"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 text-xs gap-1 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            onClick={handleSignOut}
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sair
+          </Button>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );
