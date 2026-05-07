@@ -38,11 +38,9 @@ export function AdminSidebar() {
         <div className="flex items-center gap-2">
           <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
         </div>
-        {!collapsed && (
-          <span className="text-xs font-bold uppercase tracking-wider text-primary mt-1">
-            Painel Admin
-          </span>
-        )}
+        <span className="text-xs font-bold uppercase tracking-wider text-primary mt-1">
+          Painel Admin
+        </span>
       </SidebarHeader>
 
       <SidebarSeparator />
