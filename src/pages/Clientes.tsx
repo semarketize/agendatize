@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
+import WhatsAppTemplates from "@/components/dashboard/WhatsAppTemplates";
 
 interface ClientSummary {
   cliente_nome: string;
@@ -328,7 +329,7 @@ export default function Clientes() {
       await supabase.from("client_segments").insert({
         user_id: user.id,
         name: segmentName.trim(),
-        filters: advFilters,
+        filters: advFilters as any,
       });
     },
     onSuccess: () => {
@@ -627,7 +628,14 @@ export default function Clientes() {
           <TabsTrigger value="segments" className="gap-1">
             <Filter className="h-3.5 w-3.5" /> Segmentos
           </TabsTrigger>
+          <TabsTrigger value="templates" className="gap-1">
+            <MessageCircle className="h-3.5 w-3.5" /> Templates
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="templates" className="mt-4">
+          <WhatsAppTemplates />
+        </TabsContent>
 
         <TabsContent value="todos" className="space-y-4 mt-4">
           {/* Filters */}
@@ -999,17 +1007,17 @@ export default function Clientes() {
               <p className="text-xs text-muted-foreground">Use {"{nome}"} para personalizar com o nome do cliente</p>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Templates rápidos</Label>
+              <Label className="text-xs">Seus templates</Label>
               <div className="flex flex-wrap gap-1">
-                {[
-                  { label: "Reativação", text: "Olá {nome}! Sentimos sua falta 😊 Que tal agendar um horário? Temos novidades esperando por você!" },
-                  { label: "Promoção", text: "Olá {nome}! 🎉 Promoção especial: agende esta semana e ganhe 10% de desconto!" },
-                  { label: "Aniversário", text: "Feliz aniversário, {nome}! 🎂 Preparamos um presente especial para você. Agende e confira!" },
-                ].map((t) => (
-                  <Badge key={t.label} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.text)}>
-                    {t.label}
+                {(() => {
+                  const raw = localStorage.getItem(`wpp_templates_${user?.id}`);
+                  const tpls = raw ? JSON.parse(raw) as { name: string; body: string }[] : [];
+                  return tpls.map((t) => (
+                  <Badge key={t.name} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.body)}>
+                    {t.name}
                   </Badge>
-                ))}
+                  ));
+                })()}
               </div>
             </div>
           </div>
