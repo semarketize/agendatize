@@ -103,6 +103,14 @@ Deno.serve(async (req) => {
       const endereco = profile?.endereco || "";
       const nomeServico = servico?.nome || "serviço";
 
+      // Get templates (custom or defaults)
+      const tpls = (inst as any).message_templates as Record<string, string> | null;
+      const defaultTpls: Record<string, string> = {
+        lembrete_1d: "Lembrete: seu agendamento em *{nome_negocio}* é amanhã! 📅 {data} às {hora}.\nServiço: {servico}.{endereco_line}",
+        lembrete_1h: "Falta apenas 1 hora para seu agendamento em *{nome_negocio}*! ⏰ {hora}.{endereco_line}",
+        lembrete_15m: "Seu agendamento em *{nome_negocio}* começa em 15 minutos! ⏰ {hora}.{endereco_line}",
+      };
+
       const dataHora = new Date(ag.data_hora);
       const diffMs = dataHora.getTime() - now.getTime();
       const diffMin = diffMs / (1000 * 60);
@@ -110,7 +118,18 @@ Deno.serve(async (req) => {
 
       const dataStr = dataHora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
       const horaStr = dataHora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-      const enderecoStr = endereco ? `📍 ${endereco}` : "";
+
+      const buildMsg = (tipo: string): string => {
+        const tpl = tpls?.[tipo] || defaultTpls[tipo] || "";
+        return tpl
+          .replace(/\{cliente_nome\}/g, ag.cliente_nome || "")
+          .replace(/\{nome_negocio\}/g, nomeNegocio)
+          .replace(/\{data\}/g, dataStr)
+          .replace(/\{hora\}/g, horaStr)
+          .replace(/\{servico\}/g, nomeServico)
+          .replace(/\{endereco_line\}/g, endereco ? `\n📍 ${endereco}` : "")
+          .trim();
+      };
 
       // Determine which reminders to send
       const reminders: { tipo: string; message: string }[] = [];
@@ -119,7 +138,7 @@ Deno.serve(async (req) => {
       if (diffHours <= 25 && diffHours > 23 && !sentSet.has(`${ag.id}:lembrete_1d`)) {
         reminders.push({
           tipo: "lembrete_1d",
-          message: `Lembrete: seu agendamento em *${nomeNegocio}* é amanhã! 📅 ${dataStr} às ${horaStr}.\nServiço: ${nomeServico}.\n${enderecoStr}`.trim(),
+          message: buildMsg("lembrete_1d"),
         });
       }
 
@@ -127,7 +146,7 @@ Deno.serve(async (req) => {
       if (diffMin <= 65 && diffMin > 45 && !sentSet.has(`${ag.id}:lembrete_1h`)) {
         reminders.push({
           tipo: "lembrete_1h",
-          message: `Falta apenas 1 hora para seu agendamento em *${nomeNegocio}*! ⏰ ${horaStr}.\n${enderecoStr}`.trim(),
+          message: buildMsg("lembrete_1h"),
         });
       }
 
@@ -135,7 +154,7 @@ Deno.serve(async (req) => {
       if (diffMin <= 20 && diffMin > 5 && !sentSet.has(`${ag.id}:lembrete_15m`)) {
         reminders.push({
           tipo: "lembrete_15m",
-          message: `Seu agendamento em *${nomeNegocio}* começa em 15 minutos! ⏰ ${horaStr}.\n${enderecoStr}`.trim(),
+          message: buildMsg("lembrete_15m"),
         });
       }
 
