@@ -1,29 +1,39 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+} from "@/components/ui/dialog";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
   Users, Search, Star, TrendingUp, AlertTriangle, UserX,
   MessageCircle, Calendar, Phone, Mail, Clock, DollarSign,
-  Tag, StickyNote, Loader2, ArrowUpDown, X,
+  Tag, StickyNote, Loader2, ArrowUpDown, Download, Send,
+  Gift, Award, Filter, Save, Merge, TrendingDown, CalendarPlus,
+  Cake, Trophy, Zap, BarChart3, ChevronUp, ChevronDown, Minus,
 } from "lucide-react";
 import { formatCurrency, formatDateTime } from "@/utils/dateUtils";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
 
 interface ClientSummary {
   cliente_nome: string;
@@ -50,6 +60,31 @@ interface ClientNote {
   updated_at: string;
 }
 
+interface ClientProfile {
+  id: string;
+  user_id: string;
+  client_phone: string;
+  birthday: string | null;
+  loyalty_visits: number;
+  loyalty_threshold: number;
+  loyalty_reward_claimed: boolean;
+}
+
+interface SavedSegment {
+  id: string;
+  name: string;
+  filters: SegmentFilters;
+}
+
+interface SegmentFilters {
+  status?: string;
+  minGasto?: number;
+  maxGasto?: number;
+  minVisitas?: number;
+  maxVisitas?: number;
+  diasInativo?: number;
+}
+
 const STATUS_CONFIG = {
   ativo: { label: "Ativo", color: "bg-emerald-100 text-emerald-800", icon: TrendingUp },
   em_risco: { label: "Em risco", color: "bg-amber-100 text-amber-800", icon: AlertTriangle },
@@ -58,7 +93,15 @@ const STATUS_CONFIG = {
 
 const PRESET_TAGS = ["VIP", "Fiel", "Novo", "Reclamação", "Indicação", "Corporativo"];
 
-type SortField = "ultimo_agendamento" | "total_gasto" | "total_agendamentos";
+type SortField = "ultimo_agendamento" | "total_gasto" | "total_agendamentos" | "score";
+
+function calcScore(c: ClientSummary): number {
+  const freqScore = Math.min(c.total_agendamentos / 20, 1) * 40;
+  const gastoScore = Math.min(c.total_gasto / 5000, 1) * 35;
+  const ratingScore = (c.nota_media / 5) * 15;
+  const recencyScore = c.dias_desde_ultimo <= 30 ? 10 : c.dias_desde_ultimo <= 90 ? 5 : 0;
+  return Math.round(freqScore + gastoScore + ratingScore + recencyScore);
+}
 
 export default function Clientes() {
   const { user } = useAuth();
@@ -71,6 +114,24 @@ export default function Clientes() {
   const [noteText, setNoteText] = useState("");
   const [editingTags, setEditingTags] = useState<string[]>([]);
 
+  // Bulk messaging
+  const [selectedPhones, setSelectedPhones] = useState<Set<string>>(new Set());
+  const [bulkMsgOpen, setBulkMsgOpen] = useState(false);
+  const [bulkMsg, setBulkMsg] = useState("");
+  const [bulkSending, setBulkSending] = useState(false);
+
+  // Advanced filters
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advFilters, setAdvFilters] = useState<SegmentFilters>({});
+  const [segmentName, setSegmentName] = useState("");
+
+  // Merge
+  const [mergeOpen, setMergeOpen] = useState(false);
+
+  // Quick booking
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingDate, setBookingDate] = useState<Date | undefined>();
+
   // Fetch client summary via RPC
   const { data: clients = [], isLoading } = useQuery({
     queryKey: ["client-summary", user?.id],
@@ -80,6 +141,39 @@ export default function Clientes() {
       });
       if (error) throw error;
       return (data || []) as ClientSummary[];
+    },
+    enabled: !!user?.id,
+  });
+
+  // Fetch client profiles (birthday, loyalty)
+  const { data: clientProfiles = [] } = useQuery({
+    queryKey: ["client-profiles", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("client_profiles")
+        .select("*")
+        .eq("user_id", user!.id);
+      return (data || []) as ClientProfile[];
+    },
+    enabled: !!user?.id,
+  });
+
+  const profileMap = useMemo(() => {
+    const m: Record<string, ClientProfile> = {};
+    clientProfiles.forEach((p) => { m[p.client_phone] = p; });
+    return m;
+  }, [clientProfiles]);
+
+  // Fetch saved segments
+  const { data: segments = [] } = useQuery({
+    queryKey: ["client-segments", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("client_segments")
+        .select("*")
+        .eq("user_id", user!.id)
+        .order("created_at", { ascending: false });
+      return (data || []) as SavedSegment[];
     },
     enabled: !!user?.id,
   });
@@ -115,7 +209,24 @@ export default function Clientes() {
     enabled: !!user?.id && !!selectedClient,
   });
 
-  // Fetch service names for history
+  // Fetch WhatsApp messages for selected client
+  const { data: clientMessages = [] } = useQuery({
+    queryKey: ["client-messages", user?.id, selectedClient?.cliente_telefone],
+    queryFn: async () => {
+      const phone = selectedClient!.cliente_telefone.replace(/\D/g, "");
+      const { data } = await supabase
+        .from("zapi_messages")
+        .select("id, direction, body, message_type, media_url, created_at, is_automation")
+        .eq("user_id", user!.id)
+        .or(`phone.eq.${phone},phone.eq.55${phone},phone.like.%${phone.slice(-9)}%`)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      return data || [];
+    },
+    enabled: !!user?.id && !!selectedClient,
+  });
+
+  // Fetch service names
   const { data: servicos = [] } = useQuery({
     queryKey: ["servicos-names", user?.id],
     queryFn: async () => {
@@ -133,6 +244,20 @@ export default function Clientes() {
     servicos.forEach((s: any) => { m[s.id] = s.nome; });
     return m;
   }, [servicos]);
+
+  // Fetch Z-API instance
+  const { data: zapiInstance } = useQuery({
+    queryKey: ["zapi-instance", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("zapi_instances")
+        .select("id, instance_id, instance_token, connected")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!user?.id,
+  });
 
   // Sync note text when clientNote loads
   useMemo(() => {
@@ -171,6 +296,48 @@ export default function Clientes() {
     onError: () => toast.error("Erro ao salvar anotação"),
   });
 
+  // Save client profile (birthday/loyalty)
+  const saveProfile = useMutation({
+    mutationFn: async (data: { phone: string; birthday?: string | null; loyalty_threshold?: number }) => {
+      if (!user) return;
+      const existing = profileMap[data.phone];
+      if (existing) {
+        await supabase.from("client_profiles").update({
+          birthday: data.birthday ?? existing.birthday,
+          loyalty_threshold: data.loyalty_threshold ?? existing.loyalty_threshold,
+        }).eq("id", existing.id);
+      } else {
+        await supabase.from("client_profiles").insert({
+          user_id: user.id,
+          client_phone: data.phone,
+          birthday: data.birthday || null,
+          loyalty_threshold: data.loyalty_threshold || 10,
+        });
+      }
+    },
+    onSuccess: () => {
+      toast.success("Perfil atualizado!");
+      queryClient.invalidateQueries({ queryKey: ["client-profiles"] });
+    },
+  });
+
+  // Save segment
+  const saveSegment = useMutation({
+    mutationFn: async () => {
+      if (!user || !segmentName.trim()) return;
+      await supabase.from("client_segments").insert({
+        user_id: user.id,
+        name: segmentName.trim(),
+        filters: advFilters,
+      });
+    },
+    onSuccess: () => {
+      toast.success("Segmento salvo!");
+      setSegmentName("");
+      queryClient.invalidateQueries({ queryKey: ["client-segments"] });
+    },
+  });
+
   // Filtering & sorting
   const filtered = useMemo(() => {
     let list = clients;
@@ -185,12 +352,23 @@ export default function Clientes() {
           c.cliente_telefone?.includes(s)
       );
     }
+    // Advanced filters
+    if (advFilters.status && advFilters.status !== "todos") {
+      list = list.filter((c) => c.status_cliente === advFilters.status);
+    }
+    if (advFilters.minGasto) list = list.filter((c) => c.total_gasto >= advFilters.minGasto!);
+    if (advFilters.maxGasto) list = list.filter((c) => c.total_gasto <= advFilters.maxGasto!);
+    if (advFilters.minVisitas) list = list.filter((c) => c.total_agendamentos >= advFilters.minVisitas!);
+    if (advFilters.maxVisitas) list = list.filter((c) => c.total_agendamentos <= advFilters.maxVisitas!);
+    if (advFilters.diasInativo) list = list.filter((c) => c.dias_desde_ultimo >= advFilters.diasInativo!);
+
     return [...list].sort((a, b) => {
       if (sortBy === "total_gasto") return (b.total_gasto || 0) - (a.total_gasto || 0);
       if (sortBy === "total_agendamentos") return (b.total_agendamentos || 0) - (a.total_agendamentos || 0);
+      if (sortBy === "score") return calcScore(b) - calcScore(a);
       return new Date(b.ultimo_agendamento || 0).getTime() - new Date(a.ultimo_agendamento || 0).getTime();
     });
-  }, [clients, statusFilter, search, sortBy]);
+  }, [clients, statusFilter, search, sortBy, advFilters]);
 
   // KPIs
   const kpis = useMemo(() => {
@@ -203,10 +381,55 @@ export default function Clientes() {
     return { total, ativos, emRisco, inativos, ticketMedio };
   }, [clients]);
 
+  // Top 10
+  const top10 = useMemo(() =>
+    [...clients].sort((a, b) => calcScore(b) - calcScore(a)).slice(0, 10),
+    [clients]
+  );
+
+  // Duplicate detection
+  const duplicates = useMemo(() => {
+    const groups: Record<string, ClientSummary[]> = {};
+    clients.forEach((c) => {
+      const phone = c.cliente_telefone.replace(/\D/g, "").slice(-9);
+      (groups[phone] ||= []).push(c);
+    });
+    return Object.values(groups).filter((g) => g.length > 1);
+  }, [clients]);
+
+  // Birthday alerts
+  const birthdayAlerts = useMemo(() => {
+    const today = new Date();
+    const month = today.getMonth() + 1;
+    const day = today.getDate();
+    return clientProfiles.filter((p) => {
+      if (!p.birthday) return false;
+      const [, m, d] = p.birthday.split("-").map(Number);
+      return m === month && Math.abs(d - day) <= 3;
+    });
+  }, [clientProfiles]);
+
   const toggleTag = (tag: string) => {
     setEditingTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
+  };
+
+  const toggleSelect = (phone: string) => {
+    setSelectedPhones((prev) => {
+      const next = new Set(prev);
+      if (next.has(phone)) next.delete(phone);
+      else next.add(phone);
+      return next;
+    });
+  };
+
+  const selectAll = () => {
+    if (selectedPhones.size === filtered.length) {
+      setSelectedPhones(new Set());
+    } else {
+      setSelectedPhones(new Set(filtered.map((c) => c.cliente_telefone)));
+    }
   };
 
   const statusBadge = (status: string) => {
@@ -222,6 +445,70 @@ export default function Clientes() {
     cancelado: "Cancelado",
   };
 
+  // Export CSV
+  const exportCSV = useCallback(() => {
+    const header = "Nome,Telefone,Email,Visitas,Total Gasto,Ticket Médio,Última Visita (dias),Nota,Cancelamentos,Status,Score\n";
+    const rows = filtered.map((c) =>
+      `"${c.cliente_nome}","${c.cliente_telefone}","${c.cliente_email || ""}",${c.total_agendamentos},${c.total_gasto},${c.ticket_medio},${c.dias_desde_ultimo},${c.nota_media},${c.total_cancelamentos},${c.status_cliente},${calcScore(c)}`
+    ).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `clientes_${format(new Date(), "yyyy-MM-dd")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV exportado!");
+  }, [filtered]);
+
+  // Bulk WhatsApp send
+  const sendBulkMessage = async () => {
+    if (!zapiInstance?.connected || !bulkMsg.trim() || selectedPhones.size === 0) {
+      toast.error("Configure o WhatsApp e selecione clientes");
+      return;
+    }
+    setBulkSending(true);
+    let sent = 0;
+    for (const phone of selectedPhones) {
+      const cleanPhone = phone.replace(/\D/g, "");
+      const fullPhone = cleanPhone.length <= 11 ? `55${cleanPhone}` : cleanPhone;
+      try {
+        const clientName = clients.find((c) => c.cliente_telefone === phone)?.cliente_nome || "Cliente";
+        const personalizedMsg = bulkMsg.replace(/{nome}/g, clientName);
+        await supabase.functions.invoke("zapi-send", {
+          body: {
+            instance_id: zapiInstance.instance_id,
+            instance_token: zapiInstance.instance_token,
+            phone: fullPhone,
+            message: personalizedMsg,
+          },
+        });
+        sent++;
+      } catch { /* continue */ }
+    }
+    setBulkSending(false);
+    setBulkMsgOpen(false);
+    setBulkMsg("");
+    setSelectedPhones(new Set());
+    toast.success(`${sent} mensagens enviadas!`);
+  };
+
+  // Trend indicator component
+  const TrendIndicator = ({ client }: { client: ClientSummary }) => {
+    const score = calcScore(client);
+    if (client.dias_desde_ultimo <= 15) return <ChevronUp className="h-3.5 w-3.5 text-emerald-500" />;
+    if (client.dias_desde_ultimo <= 45) return <Minus className="h-3.5 w-3.5 text-muted-foreground" />;
+    return <ChevronDown className="h-3.5 w-3.5 text-destructive" />;
+  };
+
+  // Score badge
+  const ScoreBadge = ({ client }: { client: ClientSummary }) => {
+    const score = calcScore(client);
+    const color = score >= 70 ? "bg-emerald-100 text-emerald-800" :
+      score >= 40 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800";
+    return <Badge className={cn("text-[10px] font-mono", color)}>{score}</Badge>;
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -232,10 +519,41 @@ export default function Clientes() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
-        <p className="text-muted-foreground text-sm">Gerencie sua base de clientes e identifique oportunidades</p>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
+          <p className="text-muted-foreground text-sm">CRM completo para gestão e retenção de clientes</p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {selectedPhones.size > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setBulkMsgOpen(true)} className="gap-1">
+              <Send className="h-4 w-4" /> Enviar ({selectedPhones.size})
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={exportCSV} className="gap-1">
+            <Download className="h-4 w-4" /> Exportar
+          </Button>
+          {duplicates.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => setMergeOpen(true)} className="gap-1">
+              <Merge className="h-4 w-4" /> Duplicados ({duplicates.length})
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Birthday alerts */}
+      {birthdayAlerts.length > 0 && (
+        <div className="rounded-lg border border-pink-200 bg-pink-50 dark:bg-pink-950/20 dark:border-pink-800 p-3 flex items-center gap-3">
+          <Cake className="h-5 w-5 text-pink-500 shrink-0" />
+          <div className="text-sm">
+            <span className="font-medium text-pink-800 dark:text-pink-300">Aniversariantes próximos: </span>
+            {birthdayAlerts.map((p) => {
+              const c = clients.find((cl) => cl.cliente_telefone === p.client_phone);
+              return c?.cliente_nome || p.client_phone;
+            }).join(", ")}
+          </div>
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -252,7 +570,7 @@ export default function Clientes() {
         </Card>
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-success to-emerald-500 flex items-center justify-center shadow-sm shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center shadow-sm shrink-0">
               <TrendingUp className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -263,7 +581,7 @@ export default function Clientes() {
         </Card>
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-warning to-amber-500 flex items-center justify-center shadow-sm shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center shadow-sm shrink-0">
               <AlertTriangle className="h-5 w-5 text-white" />
             </div>
             <div>
@@ -296,13 +614,18 @@ export default function Clientes() {
         </Card>
       </div>
 
-      {/* Tabs: Todos / Reativação */}
+      {/* Tabs */}
       <Tabs defaultValue="todos">
         <TabsList>
-          <TabsTrigger value="todos">Todos os Clientes</TabsTrigger>
+          <TabsTrigger value="todos">Todos</TabsTrigger>
           <TabsTrigger value="reativacao" className="gap-1">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            Reativação
+            <AlertTriangle className="h-3.5 w-3.5" /> Reativação
+          </TabsTrigger>
+          <TabsTrigger value="top10" className="gap-1">
+            <Trophy className="h-3.5 w-3.5" /> Top 10
+          </TabsTrigger>
+          <TabsTrigger value="segments" className="gap-1">
+            <Filter className="h-3.5 w-3.5" /> Segmentos
           </TabsTrigger>
         </TabsList>
 
@@ -311,17 +634,10 @@ export default function Clientes() {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nome ou telefone..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
+              <Input placeholder="Buscar por nome ou telefone..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
+              <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="ativo">Ativos</SelectItem>
@@ -331,35 +647,122 @@ export default function Clientes() {
             </Select>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortField)}>
               <SelectTrigger className="w-48">
-                <ArrowUpDown className="h-4 w-4 mr-1" />
-                <SelectValue />
+                <ArrowUpDown className="h-4 w-4 mr-1" /><SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ultimo_agendamento">Último agendamento</SelectItem>
                 <SelectItem value="total_gasto">Maior gasto</SelectItem>
                 <SelectItem value="total_agendamentos">Mais visitas</SelectItem>
+                <SelectItem value="score">Maior score</SelectItem>
               </SelectContent>
             </Select>
+            <Button variant="outline" size="icon" onClick={() => setAdvancedOpen(!advancedOpen)} className={cn(advancedOpen && "bg-primary text-primary-foreground")}>
+              <Filter className="h-4 w-4" />
+            </Button>
           </div>
 
-          {/* Client list */}
-          {renderClientList(filtered)}
+          {/* Advanced filters */}
+          {advancedOpen && (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="pt-4 pb-3">
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  <div>
+                    <Label className="text-xs">Gasto mínimo</Label>
+                    <Input type="number" placeholder="0" value={advFilters.minGasto || ""} onChange={(e) => setAdvFilters({ ...advFilters, minGasto: e.target.value ? Number(e.target.value) : undefined })} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Gasto máximo</Label>
+                    <Input type="number" placeholder="∞" value={advFilters.maxGasto || ""} onChange={(e) => setAdvFilters({ ...advFilters, maxGasto: e.target.value ? Number(e.target.value) : undefined })} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Min. visitas</Label>
+                    <Input type="number" placeholder="0" value={advFilters.minVisitas || ""} onChange={(e) => setAdvFilters({ ...advFilters, minVisitas: e.target.value ? Number(e.target.value) : undefined })} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Max. visitas</Label>
+                    <Input type="number" placeholder="∞" value={advFilters.maxVisitas || ""} onChange={(e) => setAdvFilters({ ...advFilters, maxVisitas: e.target.value ? Number(e.target.value) : undefined })} />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Dias inativo ≥</Label>
+                    <Input type="number" placeholder="30" value={advFilters.diasInativo || ""} onChange={(e) => setAdvFilters({ ...advFilters, diasInativo: e.target.value ? Number(e.target.value) : undefined })} />
+                  </div>
+                </div>
+                <div className="flex gap-2 mt-3">
+                  <Input placeholder="Nome do segmento..." value={segmentName} onChange={(e) => setSegmentName(e.target.value)} className="max-w-xs" />
+                  <Button size="sm" variant="outline" onClick={() => saveSegment.mutate()} disabled={!segmentName.trim()}>
+                    <Save className="h-4 w-4 mr-1" /> Salvar
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setAdvFilters({}); setAdvancedOpen(false); }}>Limpar</Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Select all */}
+          <div className="flex items-center gap-2 px-1">
+            <Checkbox checked={selectedPhones.size === filtered.length && filtered.length > 0} onCheckedChange={selectAll} />
+            <span className="text-xs text-muted-foreground">Selecionar todos ({filtered.length})</span>
+          </div>
+
+          {renderClientList(filtered, true)}
         </TabsContent>
 
         <TabsContent value="reativacao" className="space-y-4 mt-4">
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <h3 className="font-semibold text-amber-800 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4" />
-              Clientes que precisam de atenção
+          <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 p-4">
+            <h3 className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4" /> Clientes que precisam de atenção
             </h3>
-            <p className="text-sm text-amber-700 mt-1">
-              Estes clientes não agendam há mais de 30 dias. Envie uma mensagem para reativá-los!
+            <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
+              Clientes inativos há mais de 30 dias. Selecione e envie mensagens de reativação!
             </p>
           </div>
           {renderClientList(
-            clients
-              .filter((c) => c.status_cliente === "em_risco" || c.status_cliente === "inativo")
-              .sort((a, b) => (b.dias_desde_ultimo || 0) - (a.dias_desde_ultimo || 0))
+            clients.filter((c) => c.status_cliente === "em_risco" || c.status_cliente === "inativo")
+              .sort((a, b) => (b.dias_desde_ultimo || 0) - (a.dias_desde_ultimo || 0)),
+            true
+          )}
+        </TabsContent>
+
+        <TabsContent value="top10" className="space-y-4 mt-4">
+          <div className="rounded-lg border border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 dark:border-amber-800 p-4">
+            <h3 className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-2">
+              <Trophy className="h-4 w-4" /> Top 10 Clientes
+            </h3>
+            <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">
+              Ranking baseado em frequência, gasto total e avaliações.
+            </p>
+          </div>
+          {renderClientList(top10, false)}
+        </TabsContent>
+
+        <TabsContent value="segments" className="space-y-4 mt-4">
+          {segments.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Filter className="h-12 w-12 mx-auto mb-2 opacity-30" />
+              <p>Nenhum segmento salvo</p>
+              <p className="text-xs mt-1">Use os filtros avançados na aba "Todos" e salve como segmento</p>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {segments.map((seg) => (
+                <Card key={seg.id} className="border-0 shadow-sm cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => { setAdvFilters(seg.filters as SegmentFilters); setStatusFilter("todos"); }}>
+                  <CardContent className="p-4 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">{seg.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {Object.entries(seg.filters as Record<string, any>).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ")}
+                      </p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={(e) => {
+                      e.stopPropagation();
+                      setAdvFilters(seg.filters as SegmentFilters);
+                      setStatusFilter("todos");
+                    }}>Aplicar</Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           )}
         </TabsContent>
       </Tabs>
@@ -373,6 +776,7 @@ export default function Clientes() {
                 <SheetTitle className="flex items-center gap-2">
                   {selectedClient.cliente_nome || "Cliente"}
                   {statusBadge(selectedClient.status_cliente)}
+                  <ScoreBadge client={selectedClient} />
                 </SheetTitle>
               </SheetHeader>
 
@@ -395,7 +799,10 @@ export default function Clientes() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Visitas</p>
-                    <p className="text-xl font-bold">{selectedClient.total_agendamentos}</p>
+                    <p className="text-xl font-bold flex items-center gap-1">
+                      {selectedClient.total_agendamentos}
+                      <TrendIndicator client={selectedClient} />
+                    </p>
                   </div>
                   <div className="rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">Total gasto</p>
@@ -418,55 +825,77 @@ export default function Clientes() {
                       </p>
                     </div>
                   )}
-                  {selectedClient.total_cancelamentos > 0 && (
-                    <div className="rounded-lg border p-3">
-                      <p className="text-xs text-muted-foreground">Cancelamentos</p>
-                      <p className="text-xl font-bold text-destructive">{selectedClient.total_cancelamentos}</p>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Score</p>
+                    <p className="text-xl font-bold flex items-center gap-1">
+                      <BarChart3 className="h-4 w-4 text-primary" />
+                      {calcScore(selectedClient)}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Loyalty */}
+                {(() => {
+                  const profile = profileMap[selectedClient.cliente_telefone];
+                  const visits = selectedClient.total_agendamentos;
+                  const threshold = profile?.loyalty_threshold || 10;
+                  const progress = ((visits % threshold) / threshold) * 100;
+                  const completed = Math.floor(visits / threshold);
+                  return (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium flex items-center gap-1">
+                        <Award className="h-4 w-4" /> Programa de Fidelidade
+                      </p>
+                      <div className="rounded-lg border p-3 space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span>{visits % threshold} / {threshold} visitas</span>
+                          {completed > 0 && <Badge className="bg-amber-100 text-amber-800 text-xs"><Trophy className="h-3 w-3 mr-1" /> {completed}x resgatado</Badge>}
+                        </div>
+                        <Progress value={progress} className="h-2" />
+                        <p className="text-xs text-muted-foreground">
+                          {threshold - (visits % threshold)} visitas para próxima recompensa
+                        </p>
+                      </div>
                     </div>
-                  )}
+                  );
+                })()}
+
+                {/* Birthday */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium flex items-center gap-1">
+                    <Cake className="h-4 w-4" /> Aniversário
+                  </p>
+                  <Input
+                    type="date"
+                    value={profileMap[selectedClient.cliente_telefone]?.birthday || ""}
+                    onChange={(e) => saveProfile.mutate({ phone: selectedClient.cliente_telefone, birthday: e.target.value || null })}
+                    className="max-w-xs"
+                  />
                 </div>
 
                 {/* Quick actions */}
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1"
-                    onClick={() => {
-                      navigate("/whatsapp");
-                      setSelectedClient(null);
-                    }}
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    WhatsApp
+                <div className="flex gap-2 flex-wrap">
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => {
+                    const phone = selectedClient.cliente_telefone.replace(/\D/g, "");
+                    const msg = encodeURIComponent(`Olá ${selectedClient.cliente_nome}!`);
+                    window.open(`https://wa.me/55${phone}?text=${msg}`, "_blank");
+                  }}>
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-1"
-                    onClick={() => {
-                      navigate("/agendamentos");
-                      setSelectedClient(null);
-                    }}
-                  >
-                    <Calendar className="h-4 w-4" />
-                    Agendar
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => {
+                    setBookingDate(undefined);
+                    setBookingOpen(true);
+                  }}>
+                    <CalendarPlus className="h-4 w-4" /> Agendar
                   </Button>
                 </div>
 
                 {/* Tags */}
                 <div className="space-y-2">
-                  <p className="text-sm font-medium flex items-center gap-1">
-                    <Tag className="h-4 w-4" /> Tags
-                  </p>
+                  <p className="text-sm font-medium flex items-center gap-1"><Tag className="h-4 w-4" /> Tags</p>
                   <div className="flex flex-wrap gap-1.5">
                     {PRESET_TAGS.map((tag) => (
-                      <Badge
-                        key={tag}
-                        variant={editingTags.includes(tag) ? "default" : "outline"}
-                        className="cursor-pointer text-xs"
-                        onClick={() => toggleTag(tag)}
-                      >
+                      <Badge key={tag} variant={editingTags.includes(tag) ? "default" : "outline"} className="cursor-pointer text-xs" onClick={() => toggleTag(tag)}>
                         {tag}
                       </Badge>
                     ))}
@@ -475,49 +904,63 @@ export default function Clientes() {
 
                 {/* Notes */}
                 <div className="space-y-2">
-                  <p className="text-sm font-medium flex items-center gap-1">
-                    <StickyNote className="h-4 w-4" /> Anotações
-                  </p>
-                  <Textarea
-                    value={noteText}
-                    onChange={(e) => setNoteText(e.target.value)}
-                    placeholder="Adicione observações sobre este cliente..."
-                    rows={3}
-                    className="text-sm"
-                  />
-                  <Button
-                    size="sm"
-                    onClick={() => saveNote.mutate()}
-                    disabled={saveNote.isPending}
-                  >
+                  <p className="text-sm font-medium flex items-center gap-1"><StickyNote className="h-4 w-4" /> Anotações</p>
+                  <Textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Observações sobre este cliente..." rows={3} className="text-sm" />
+                  <Button size="sm" onClick={() => saveNote.mutate()} disabled={saveNote.isPending}>
                     {saveNote.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
                     Salvar
                   </Button>
                 </div>
 
-                {/* Appointment history */}
+                {/* Unified Timeline */}
                 <div className="space-y-2">
-                  <p className="text-sm font-medium flex items-center gap-1">
-                    <Clock className="h-4 w-4" /> Histórico de Agendamentos
-                  </p>
-                  <ScrollArea className="max-h-60">
+                  <p className="text-sm font-medium flex items-center gap-1"><Clock className="h-4 w-4" /> Timeline</p>
+                  <ScrollArea className="max-h-80">
                     <div className="space-y-2">
-                      {clientHistory.map((ag: any) => (
-                        <div key={ag.id} className="rounded border p-2 text-sm flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">{servicoMap[ag.servico_id] || "Serviço"}</p>
-                            <p className="text-xs text-muted-foreground">{formatDateTime(ag.data_hora)}</p>
+                      {[
+                        ...clientHistory.map((ag: any) => ({
+                          type: "agendamento" as const,
+                          date: ag.data_hora,
+                          data: ag,
+                        })),
+                        ...clientMessages.map((msg: any) => ({
+                          type: "mensagem" as const,
+                          date: msg.created_at,
+                          data: msg,
+                        })),
+                      ]
+                        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                        .map((item, idx) => (
+                          <div key={idx} className="rounded border p-2 text-sm">
+                            {item.type === "agendamento" ? (
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="font-medium flex items-center gap-1">
+                                    <Calendar className="h-3 w-3 text-primary" />
+                                    {servicoMap[item.data.servico_id] || "Serviço"}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">{formatDateTime(item.data.data_hora)}</p>
+                                </div>
+                                <div className="text-right">
+                                  <p className="font-medium">{item.data.valor_final ? formatCurrency(item.data.valor_final) : "—"}</p>
+                                  <Badge variant="outline" className="text-[10px]">{agStatusLabel[item.data.status] || item.data.status}</Badge>
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <p className="font-medium flex items-center gap-1">
+                                  <MessageCircle className={cn("h-3 w-3", item.data.direction === "outgoing" ? "text-emerald-500" : "text-blue-500")} />
+                                  {item.data.direction === "outgoing" ? "Enviada" : "Recebida"}
+                                  {item.data.is_automation && <Badge className="text-[9px] bg-purple-100 text-purple-700 ml-1">Auto</Badge>}
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-0.5">{item.data.body?.substring(0, 120) || "(mídia)"}</p>
+                                <p className="text-[10px] text-muted-foreground">{formatDateTime(item.data.created_at)}</p>
+                              </div>
+                            )}
                           </div>
-                          <div className="text-right">
-                            <p className="font-medium">{ag.valor_final ? formatCurrency(ag.valor_final) : "—"}</p>
-                            <Badge variant="outline" className="text-[10px]">
-                              {agStatusLabel[ag.status] || ag.status}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
-                      {clientHistory.length === 0 && (
-                        <p className="text-xs text-muted-foreground text-center py-4">Nenhum agendamento</p>
+                        ))}
+                      {clientHistory.length === 0 && clientMessages.length === 0 && (
+                        <p className="text-xs text-muted-foreground text-center py-4">Nenhum registro</p>
                       )}
                     </div>
                   </ScrollArea>
@@ -527,10 +970,97 @@ export default function Clientes() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Quick booking modal */}
+      {selectedClient && (
+        <NovoAgendamentoModal
+          open={bookingOpen}
+          onOpenChange={setBookingOpen}
+          selectedDate={bookingDate}
+        />
+      )}
+
+      {/* Bulk message dialog */}
+      <Dialog open={bulkMsgOpen} onOpenChange={setBulkMsgOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Enviar Mensagem em Massa</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{selectedPhones.size} clientes selecionados</p>
+            <div className="space-y-2">
+              <Label>Mensagem</Label>
+              <Textarea
+                value={bulkMsg}
+                onChange={(e) => setBulkMsg(e.target.value)}
+                placeholder="Olá {nome}! Temos uma promoção especial..."
+                rows={4}
+              />
+              <p className="text-xs text-muted-foreground">Use {"{nome}"} para personalizar com o nome do cliente</p>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Templates rápidos</Label>
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { label: "Reativação", text: "Olá {nome}! Sentimos sua falta 😊 Que tal agendar um horário? Temos novidades esperando por você!" },
+                  { label: "Promoção", text: "Olá {nome}! 🎉 Promoção especial: agende esta semana e ganhe 10% de desconto!" },
+                  { label: "Aniversário", text: "Feliz aniversário, {nome}! 🎂 Preparamos um presente especial para você. Agende e confira!" },
+                ].map((t) => (
+                  <Badge key={t.label} variant="outline" className="cursor-pointer text-xs hover:bg-muted" onClick={() => setBulkMsg(t.text)}>
+                    {t.label}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkMsgOpen(false)}>Cancelar</Button>
+            <Button onClick={sendBulkMessage} disabled={bulkSending || !bulkMsg.trim()}>
+              {bulkSending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
+              Enviar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Merge duplicates dialog */}
+      <Dialog open={mergeOpen} onOpenChange={setMergeOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Clientes Duplicados</DialogTitle>
+          </DialogHeader>
+          <ScrollArea className="max-h-[60vh]">
+            <div className="space-y-4">
+              {duplicates.map((group, idx) => (
+                <Card key={idx} className="border shadow-sm">
+                  <CardContent className="p-3 space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Possíveis duplicados:</p>
+                    {group.map((c) => (
+                      <div key={c.cliente_telefone} className="flex items-center justify-between text-sm">
+                        <div>
+                          <p className="font-medium">{c.cliente_nome}</p>
+                          <p className="text-xs text-muted-foreground">{c.cliente_telefone}</p>
+                        </div>
+                        <span className="text-xs">{c.total_agendamentos} visitas</span>
+                      </div>
+                    ))}
+                    <p className="text-xs text-muted-foreground italic">
+                      Para unificar, atualize o telefone na próxima reserva para padronizar o formato.
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+              {duplicates.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-4">Nenhum duplicado detectado</p>
+              )}
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 
-  function renderClientList(list: ClientSummary[]) {
+  function renderClientList(list: ClientSummary[], showCheckbox = false) {
     if (list.length === 0) {
       return (
         <div className="text-center py-12 text-muted-foreground">
@@ -542,61 +1072,97 @@ export default function Clientes() {
 
     return (
       <div className="space-y-2">
-        {/* Desktop table header */}
-        <div className="hidden md:grid grid-cols-[1fr_120px_100px_100px_100px_80px_80px] gap-2 px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        <div className="hidden md:grid grid-cols-[32px_1fr_80px_80px_100px_90px_60px_60px_70px] gap-2 px-3 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+          {showCheckbox && <span />}
+          {!showCheckbox && <span />}
           <span>Cliente</span>
-          <span>Última visita</span>
           <span>Visitas</span>
-          <span>Total gasto</span>
-          <span>Ticket médio</span>
+          <span>Gasto</span>
+          <span>Ticket</span>
+          <span>Última</span>
           <span>Nota</span>
+          <span>Score</span>
           <span>Status</span>
         </div>
 
-        {list.map((client) => (
-          <button
-            key={client.cliente_telefone}
-            onClick={() => setSelectedClient(client)}
-            className="w-full text-left rounded-lg border bg-card hover:bg-muted/50 transition-colors p-3"
-          >
-            {/* Mobile layout */}
-            <div className="md:hidden space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{client.cliente_nome || "Sem nome"}</p>
-                  <p className="text-xs text-muted-foreground">{client.cliente_telefone}</p>
-                </div>
-                {statusBadge(client.status_cliente)}
-              </div>
-              <div className="flex gap-4 text-xs text-muted-foreground">
-                <span>{client.total_agendamentos} visitas</span>
-                <span>{formatCurrency(client.total_gasto || 0)}</span>
-                <span>{client.dias_desde_ultimo}d atrás</span>
-              </div>
-            </div>
+        {list.map((client) => {
+          const profile = profileMap[client.cliente_telefone];
+          const loyaltyProgress = profile ? ((client.total_agendamentos % (profile.loyalty_threshold || 10)) / (profile.loyalty_threshold || 10)) * 100 : null;
 
-            {/* Desktop layout */}
-            <div className="hidden md:grid grid-cols-[1fr_120px_100px_100px_100px_80px_80px] gap-2 items-center">
-              <div>
-                <p className="font-medium text-sm">{client.cliente_nome || "Sem nome"}</p>
-                <p className="text-xs text-muted-foreground">{client.cliente_telefone}</p>
-              </div>
-              <span className="text-sm">{client.dias_desde_ultimo}d atrás</span>
-              <span className="text-sm">{client.total_agendamentos}</span>
-              <span className="text-sm">{formatCurrency(client.total_gasto || 0)}</span>
-              <span className="text-sm">{formatCurrency(client.ticket_medio || 0)}</span>
-              <span className="text-sm">
-                {client.nota_media > 0 ? (
-                  <span className="flex items-center gap-0.5">
-                    <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
-                    {client.nota_media}
+          return (
+            <div key={client.cliente_telefone} className="flex items-center gap-2">
+              {showCheckbox && (
+                <Checkbox
+                  checked={selectedPhones.has(client.cliente_telefone)}
+                  onCheckedChange={() => toggleSelect(client.cliente_telefone)}
+                  className="shrink-0"
+                />
+              )}
+              <button
+                onClick={() => setSelectedClient(client)}
+                className="flex-1 text-left rounded-lg border bg-card hover:bg-muted/50 transition-colors p-3"
+              >
+                {/* Mobile layout */}
+                <div className="md:hidden space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{client.cliente_nome || "Sem nome"}</p>
+                      <ScoreBadge client={client} />
+                      <TrendIndicator client={client} />
+                    </div>
+                    {statusBadge(client.status_cliente)}
+                  </div>
+                  <div className="flex gap-4 text-xs text-muted-foreground">
+                    <span>{client.total_agendamentos} visitas</span>
+                    <span>{formatCurrency(client.total_gasto || 0)}</span>
+                    <span>{client.dias_desde_ultimo}d atrás</span>
+                  </div>
+                  {loyaltyProgress !== null && (
+                    <div className="flex items-center gap-2">
+                      <Award className="h-3 w-3 text-amber-500" />
+                      <Progress value={loyaltyProgress} className="h-1.5 flex-1" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop layout */}
+                <div className="hidden md:grid grid-cols-[1fr_80px_80px_100px_90px_60px_60px_70px] gap-2 items-center">
+                  <div className="flex items-center gap-2">
+                    <div>
+                      <p className="font-medium text-sm">{client.cliente_nome || "Sem nome"}</p>
+                      <p className="text-xs text-muted-foreground">{client.cliente_telefone}</p>
+                    </div>
+                    {loyaltyProgress !== null && loyaltyProgress > 60 && (
+                      <Award className="h-4 w-4 text-amber-500 shrink-0" />
+                    )}
+                    {profile?.birthday && (() => {
+                      const today = new Date();
+                      const [, m, d] = profile.birthday!.split("-").map(Number);
+                      if (m === today.getMonth() + 1 && Math.abs(d - today.getDate()) <= 3) {
+                        return <Cake className="h-4 w-4 text-pink-500 shrink-0" />;
+                      }
+                      return null;
+                    })()}
+                  </div>
+                  <span className="text-sm flex items-center gap-1">{client.total_agendamentos} <TrendIndicator client={client} /></span>
+                  <span className="text-sm">{formatCurrency(client.total_gasto || 0)}</span>
+                  <span className="text-sm">{formatCurrency(client.ticket_medio || 0)}</span>
+                  <span className="text-sm">{client.dias_desde_ultimo}d</span>
+                  <span className="text-sm">
+                    {client.nota_media > 0 ? (
+                      <span className="flex items-center gap-0.5">
+                        <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+                        {client.nota_media}
+                      </span>
+                    ) : "—"}
                   </span>
-                ) : "—"}
-              </span>
-              {statusBadge(client.status_cliente)}
+                  <ScoreBadge client={client} />
+                  {statusBadge(client.status_cliente)}
+                </div>
+              </button>
             </div>
-          </button>
-        ))}
+          );
+        })}
       </div>
     );
   }
