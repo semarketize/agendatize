@@ -13,7 +13,6 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
   SidebarFooter,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 
@@ -30,21 +29,17 @@ const menuItems = [
 ];
 
 export function AdminSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
   const location = useLocation();
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="none">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
           <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
         </div>
-        {!collapsed && (
-          <span className="text-xs font-bold uppercase tracking-wider text-primary mt-1">
-            Painel Admin
-          </span>
-        )}
+        <span className="text-xs font-bold uppercase tracking-wider text-primary mt-1">
+          Painel Admin
+        </span>
       </SidebarHeader>
 
       <SidebarSeparator />
@@ -71,7 +66,7 @@ export function AdminSidebar() {
                       activeClassName="bg-primary text-primary-foreground shadow-sm"
                     >
                       <item.icon className="h-5 w-5" />
-                      {!collapsed && <span className="font-medium">{item.title}</span>}
+                      <span className="font-medium">{item.title}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -87,7 +82,7 @@ export function AdminSidebar() {
         <Button variant="ghost" size="sm" className="w-full justify-start gap-2" asChild>
           <NavLink to="/dashboard" activeClassName="">
             <ArrowLeft className="h-4 w-4" />
-            {!collapsed && <span>Voltar ao Painel</span>}
+            <span>Voltar ao Painel</span>
           </NavLink>
         </Button>
       </SidebarFooter>

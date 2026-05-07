@@ -18,8 +18,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
-  useSidebar } from
-"@/components/ui/sidebar";
+} from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -39,8 +38,6 @@ interface AppSidebarProps {
 }
 
 export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarProps) {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -78,11 +75,10 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
   };
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="none">
       <SidebarHeader className="p-4">
         <div className="flex items-center gap-2">
           <img src={logoAgendatize} alt="Agendatize" className="h-8 object-contain" />
-          {!collapsed}
         </div>
       </SidebarHeader>
 
@@ -106,7 +102,7 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
                       activeClassName="bg-primary text-primary-foreground shadow-sm"
                     >
                       <item.icon className="h-5 w-5" />
-                      {!collapsed && <span className="font-medium">{item.title}</span>}
+                      <span className="font-medium">{item.title}</span>
                       {item.url === "/agendamentos" && novosAgendamentos > 0 && (
                         <Badge className="ml-auto bg-destructive text-destructive-foreground text-[10px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center">
                           {novosAgendamentos > 9 ? "9+" : novosAgendamentos}
@@ -129,7 +125,7 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
                       activeClassName="bg-primary text-primary-foreground shadow-sm"
                     >
                       <Shield className="h-5 w-5" />
-                      {!collapsed && <span className="font-medium">Admin</span>}
+                      <span className="font-medium">Admin</span>
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -142,7 +138,6 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
       <SidebarSeparator />
 
       <SidebarFooter className="p-3 space-y-3">
-        {!collapsed &&
           <>
             <div className="rounded-lg bg-muted p-3">
               <p className="text-sm font-medium text-foreground truncate">{user?.user_metadata?.full_name || "Usuário"}</p>
@@ -180,12 +175,6 @@ export function AppSidebar({ novosAgendamentos = 0, onResetNovos }: AppSidebarPr
               </Button>
             </div>
           </>
-        }
-        {collapsed &&
-          <Button variant="ghost" size="icon" className="text-destructive" onClick={handleSignOut}>
-            <LogOut className="h-4 w-4" />
-          </Button>
-        }
       </SidebarFooter>
     </Sidebar>
   );
