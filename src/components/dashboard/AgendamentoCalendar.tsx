@@ -1,12 +1,12 @@
 import { useState, useMemo, useCallback } from "react";
 import {
   format, startOfWeek, endOfWeek, startOfMonth, endOfMonth,
-  eachDayOfInterval, eachHourOfInterval, isSameDay, isSameMonth,
+  eachDayOfInterval, isSameMonth,
   addMonths, subMonths, addWeeks, subWeeks, addDays, subDays,
   parseISO, setHours, setMinutes, differenceInMinutes, isToday,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, List, GripVertical, Pencil } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
