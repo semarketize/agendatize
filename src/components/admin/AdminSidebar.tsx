@@ -13,7 +13,6 @@ import {
   SidebarMenuItem,
   SidebarSeparator,
   SidebarFooter,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 
