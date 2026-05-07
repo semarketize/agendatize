@@ -738,7 +738,7 @@ export default function AgendamentoPublico() {
       )}
 
       {/* ========== STEPPER ========== */}
-      <div className="max-w-4xl mx-auto px-4 pt-10 pb-2">
+      <div className="max-w-4xl mx-auto px-5 sm:px-6 pt-10 pb-2">
         <div className="flex items-center justify-between relative">
           <div className="absolute top-5 left-0 right-0 h-0.5 bg-border/50 mx-8 md:mx-12" />
           <div
@@ -792,7 +792,7 @@ export default function AgendamentoPublico() {
       </div>
 
       {/* ========== CONTENT ========== */}
-      <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
+      <div className="max-w-4xl mx-auto px-5 sm:px-6 pt-6 pb-24">
         <AnimatePresence mode="wait">
           <motion.div key={step} variants={getStepVariants(direction)} initial="enter" animate="center" exit="exit" transition={{ type: "spring", stiffness: 300, damping: 30 }}>
 
