@@ -20,6 +20,7 @@ interface ZapiChat {
   unread: string;
   lastMessageTime: string;
   profileThumbnail?: string;
+  isGroup?: boolean;
 }
 
 interface ZapiMessage {
