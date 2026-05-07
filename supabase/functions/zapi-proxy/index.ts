@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
     const { data: instance, error: instErr } = await adminClient
       .from("zapi_instances")
-      .select("instance_id, instance_token")
+      .select("instance_id, instance_token, message_templates")
       .eq("user_id", targetUserId)
       .single();
 
@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
     }
 
     const { instance_id: instId, instance_token: instToken } = instance;
+    const messageTemplates = (instance as any).message_templates as Record<string, string> | null;
     const baseUrl = `${ZAPI_BASE}/instances/${instId}/token/${instToken}`;
 
     // Route actions
