@@ -635,6 +635,7 @@ export type Database = {
           instance_id: string
           instance_name: string | null
           instance_token: string
+          message_templates: Json
           phone_connected: string | null
           updated_at: string
           user_id: string
@@ -646,6 +647,7 @@ export type Database = {
           instance_id: string
           instance_name?: string | null
           instance_token: string
+          message_templates?: Json
           phone_connected?: string | null
           updated_at?: string
           user_id: string
@@ -657,6 +659,7 @@ export type Database = {
           instance_id?: string
           instance_name?: string | null
           instance_token?: string
+          message_templates?: Json
           phone_connected?: string | null
           updated_at?: string
           user_id?: string
