@@ -46,15 +46,18 @@ export default function Relatorios() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-foreground">Relatórios</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-foreground">Relatórios</h1>
+        <p className="text-sm text-muted-foreground">Acompanhe métricas e desempenho do seu negócio</p>
+      </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((k) => (
-          <Card key={k.label} className="border-0 shadow-lg">
+          <Card key={k.label} className="border-0 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5">
             <CardContent className="pt-6 flex items-center gap-3">
-              <div className="rounded-full bg-primary/10 p-2">
-                <k.icon className="h-5 w-5 text-primary" />
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-sm shrink-0">
+                <k.icon className="h-5 w-5 text-white" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">{k.label}</p>

@@ -277,14 +277,16 @@ export default function WhatsAppChat() {
 
   if (!instance || !instance.connected) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-4 p-8 text-center">
-        <WifiOff className="h-16 w-16 text-muted-foreground" />
-        <h2 className="text-xl font-semibold">WhatsApp não conectado</h2>
-        <p className="text-muted-foreground max-w-md">
+      <div className="flex flex-col items-center justify-center h-[70vh] gap-5 p-8 text-center">
+        <div className="h-20 w-20 rounded-2xl bg-gradient-to-br from-success/20 to-emerald-100 flex items-center justify-center">
+          <WifiOff className="h-10 w-10 text-success" />
+        </div>
+        <h2 className="text-2xl font-bold text-foreground">WhatsApp não conectado</h2>
+        <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
           Para usar o chat do WhatsApp, você precisa primeiro conectar sua instância
           escaneando o QR Code nas configurações.
         </p>
-        <Button onClick={() => navigate("/configuracoes?tab=whatsapp")}>
+        <Button onClick={() => navigate("/configuracoes?tab=whatsapp")} className="bg-gradient-to-r from-success to-emerald-500 hover:opacity-90 text-white shadow-sm">
           Ir para Configurações
         </Button>
       </div>
