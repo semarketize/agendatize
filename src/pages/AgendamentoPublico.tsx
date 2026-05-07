@@ -236,14 +236,11 @@ export default function AgendamentoPublico() {
   useEffect(() => {
     if (!resolvedPrestadorId) return;
     supabase
-      .from("avaliacoes")
-      .select("nota, comentario, cliente_nome, created_at")
-      .eq("prestador_id", resolvedPrestadorId)
-      .order("created_at", { ascending: false })
-      .limit(10)
+      .rpc("get_public_avaliacoes", { p_prestador_id: resolvedPrestadorId })
       .then(({ data }) => {
-        if (data && data.length > 0) {
-          setAvaliacoes(data);
+        if (data && (data as any[]).length > 0) {
+          const sorted = (data as any[]).sort((a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 10);
+          setAvaliacoes(sorted);
           setMediaAvaliacoes(data.reduce((sum, a) => sum + a.nota, 0) / data.length);
         }
       });
