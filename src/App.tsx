@@ -32,6 +32,7 @@ import AdminCupons from "./pages/admin/AdminCupons";
 import AdminNotificacoes from "./pages/admin/AdminNotificacoes";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminConfiguracoes from "./pages/admin/AdminConfiguracoes";
+import AdminWhatsApp from "./pages/admin/AdminWhatsApp";
 
 const queryClient = new QueryClient();
 
@@ -72,6 +73,7 @@ const App = () => (
               <Route path="/admin/logs" element={<AdminLogs />} />
               <Route path="/admin/relatorios" element={<AdminRelatorios />} />
               <Route path="/admin/configuracoes" element={<AdminConfiguracoes />} />
+              <Route path="/admin/whatsapp" element={<AdminWhatsApp />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Store, Calendar, BarChart3, ArrowLeft, Ticket, Bell, FileText, Settings } from "lucide-react";
+import { LayoutDashboard, Users, Store, Calendar, BarChart3, ArrowLeft, Ticket, Bell, FileText, Settings, MessageSquare } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
 import logoAgendatize from "@/assets/logo_agendatize.png";
@@ -26,6 +26,7 @@ const menuItems = [
   { title: "Logs", url: "/admin/logs", icon: FileText },
   { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3 },
   { title: "Configurações", url: "/admin/configuracoes", icon: Settings },
+  { title: "WhatsApp", url: "/admin/whatsapp", icon: MessageSquare },
 ];
 
 export function AdminSidebar() {
