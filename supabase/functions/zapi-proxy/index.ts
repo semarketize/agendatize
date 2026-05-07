@@ -157,6 +157,17 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Also save to zapi_messages for chat history
+      await adminClient.from("zapi_messages").insert({
+        user_id: targetUserId,
+        phone: cleanPhone,
+        direction: "outgoing",
+        message_type: "text",
+        body: finalMessage,
+        zapi_message_id: data?.messageId || null,
+        is_automation: !!tipo,
+      });
+
       return new Response(JSON.stringify(data), {
         status: res.status,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
