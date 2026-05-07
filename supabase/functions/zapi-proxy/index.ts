@@ -157,6 +157,17 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Also save to zapi_messages for chat history
+      await adminClient.from("zapi_messages").insert({
+        user_id: targetUserId,
+        phone: cleanPhone,
+        direction: "outgoing",
+        message_type: "text",
+        body: finalMessage,
+        zapi_message_id: data?.messageId || null,
+        is_automation: !!tipo,
+      });
+
       return new Response(JSON.stringify(data), {
         status: res.status,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -176,6 +187,150 @@ Deno.serve(async (req) => {
         .eq("user_id", targetUserId);
 
       return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "get-chats") {
+      const page = body.page || 1;
+      const pageSize = body.pageSize || 50;
+      const res = await fetch(`${baseUrl}/chats?page=${page}&pageSize=${pageSize}`, {
+        headers: { "Client-Token": clientToken },
+      });
+      const data = await res.json();
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "send-image") {
+      if (!body.phone || !body.image) {
+        return new Response(JSON.stringify({ error: "Missing phone or image URL" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      let cleanPhone = body.phone.replace(/\D/g, "");
+      if (cleanPhone.length === 11 || cleanPhone.length === 10) {
+        cleanPhone = "55" + cleanPhone;
+      }
+      const payload: Record<string, string> = { phone: cleanPhone, image: body.image };
+      if (body.caption) payload.caption = body.caption;
+
+      const res = await fetch(`${baseUrl}/send-image`, {
+        method: "POST",
+        headers: { "Client-Token": clientToken, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      // Save outgoing message
+      await adminClient.from("zapi_messages").insert({
+        user_id: targetUserId,
+        phone: cleanPhone,
+        direction: "outgoing",
+        message_type: "image",
+        body: body.caption || null,
+        media_url: body.image,
+        media_mime: "image/jpeg",
+        zapi_message_id: data?.messageId || null,
+        is_automation: false,
+      });
+
+      return new Response(JSON.stringify(data), {
+        status: res.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "send-audio") {
+      if (!body.phone || !body.audio) {
+        return new Response(JSON.stringify({ error: "Missing phone or audio URL" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      let cleanPhone = body.phone.replace(/\D/g, "");
+      if (cleanPhone.length === 11 || cleanPhone.length === 10) {
+        cleanPhone = "55" + cleanPhone;
+      }
+
+      const res = await fetch(`${baseUrl}/send-audio`, {
+        method: "POST",
+        headers: { "Client-Token": clientToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: cleanPhone, audio: body.audio }),
+      });
+      const data = await res.json();
+
+      // Save outgoing message
+      await adminClient.from("zapi_messages").insert({
+        user_id: targetUserId,
+        phone: cleanPhone,
+        direction: "outgoing",
+        message_type: "audio",
+        media_url: body.audio,
+        media_mime: "audio/ogg",
+        zapi_message_id: data?.messageId || null,
+        is_automation: false,
+      });
+
+      return new Response(JSON.stringify(data), {
+        status: res.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "get-contact-photo") {
+      if (!body.contactPhone) {
+        return new Response(JSON.stringify({ error: "Missing contactPhone" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      let cleanPhone = body.contactPhone.replace(/\D/g, "");
+      if (cleanPhone.length === 11 || cleanPhone.length === 10) {
+        cleanPhone = "55" + cleanPhone;
+      }
+      const res = await fetch(`${baseUrl}/profile-picture/${cleanPhone}`, {
+        headers: { "Client-Token": clientToken },
+      });
+      const data = await res.json();
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "setup-webhooks") {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const webhookUrl = `${supabaseUrl}/functions/v1/zapi-webhook`;
+
+      // Set received webhook
+      const r1 = await fetch(`${baseUrl}/update-webhook-received`, {
+        method: "PUT",
+        headers: { "Client-Token": clientToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ value: webhookUrl }),
+      });
+
+      // Set send webhook (to track outgoing from phone)
+      const r2 = await fetch(`${baseUrl}/update-webhook-delivery`, {
+        method: "PUT",
+        headers: { "Client-Token": clientToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ value: webhookUrl }),
+      });
+
+      // Enable notify-sent-by-me so we capture outgoing messages from the phone
+      const r3 = await fetch(`${baseUrl}/update-notify-sent-by-me`, {
+        method: "PUT",
+        headers: { "Client-Token": clientToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ value: true }),
+      });
+
+      return new Response(JSON.stringify({
+        webhookUrl,
+        received: r1.ok,
+        delivery: r2.ok,
+        notifySentByMe: r3.ok,
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

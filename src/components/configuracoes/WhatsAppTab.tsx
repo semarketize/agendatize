@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, WifiOff, RefreshCw, QrCode, MessageSquare, Phone, Save, FileText, RotateCcw } from "lucide-react";
+import { Loader2, WifiOff, RefreshCw, QrCode, MessageSquare, Phone, Save, FileText, RotateCcw, Webhook } from "lucide-react";
 import { toast } from "sonner";
 
 const DEFAULT_TEMPLATES: Record<string, string> = {
@@ -58,21 +58,7 @@ export default function WhatsAppTab() {
     enabled: !!user?.id,
   });
 
-  // Fetch message logs
-  const { data: logs } = useQuery({
-    queryKey: ["zapi-logs", user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("zapi_message_log")
-        .select("*")
-        .eq("user_id", user!.id)
-        .order("sent_at", { ascending: false })
-        .limit(20);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id,
-  });
+  const [settingUpWebhooks, setSettingUpWebhooks] = useState(false);
 
   const checkStatus = async () => {
     setCheckingStatus(true);
@@ -239,7 +225,7 @@ export default function WhatsAppTab() {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-4"> 
               <div className="flex items-center justify-between p-4 rounded-lg bg-amber-50 border border-amber-200">
                 <div className="flex items-center gap-3">
                   <WifiOff className="h-5 w-5 text-amber-600" />
@@ -344,31 +330,44 @@ export default function WhatsAppTab() {
         </Card>
       )}
 
-      {/* Message log */}
-      {instance && logs && logs.length > 0 && (
+      {/* Webhook setup */}
+      {instance && isConnected && (
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Phone className="h-4 w-4" />
-              Últimas Mensagens Enviadas
+              <Webhook className="h-4 w-4" />
+              Webhooks (Recebimento de mensagens)
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-2 max-h-80 overflow-y-auto">
-              {logs.map((log: any) => (
-                <div key={log.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50 text-sm">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={log.status === "sent" ? "default" : "destructive"} className="text-[10px]">
-                      {log.status === "sent" ? "Enviado" : "Falhou"}
-                    </Badge>
-                    <span className="text-muted-foreground">{tipoLabel[log.tipo] || log.tipo}</span>
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(log.sent_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-                  </span>
-                </div>
-              ))}
-            </div>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Configure os webhooks para receber mensagens dos clientes diretamente na aba <strong>WhatsApp</strong> do menu lateral.
+            </p>
+            <Button
+              variant="outline"
+              disabled={settingUpWebhooks}
+              onClick={async () => {
+                setSettingUpWebhooks(true);
+                try {
+                  const { data, error } = await supabase.functions.invoke("zapi-proxy", {
+                    body: { action: "setup-webhooks" },
+                  });
+                  if (error) throw error;
+                  toast.success("Webhooks configurados com sucesso!");
+                } catch {
+                  toast.error("Erro ao configurar webhooks");
+                } finally {
+                  setSettingUpWebhooks(false);
+                }
+              }}
+            >
+              {settingUpWebhooks ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Webhook className="h-4 w-4 mr-2" />
+              )}
+              Configurar Webhooks
+            </Button>
           </CardContent>
         </Card>
       )}

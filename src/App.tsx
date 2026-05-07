@@ -33,6 +33,7 @@ import AdminNotificacoes from "./pages/admin/AdminNotificacoes";
 import AdminLogs from "./pages/admin/AdminLogs";
 import AdminConfiguracoes from "./pages/admin/AdminConfiguracoes";
 import AdminWhatsApp from "./pages/admin/AdminWhatsApp";
+import WhatsAppChat from "./pages/WhatsAppChat";
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ const App = () => (
               <Route path="/relatorios" element={<Relatorios />} />
               <Route path="/configuracoes" element={<Configuracoes />} />
               <Route path="/preview-loja" element={<PreviewLoja />} />
+              <Route path="/whatsapp" element={<WhatsAppChat />} />
             </Route>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<AdminDashboard />} />
