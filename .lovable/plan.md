@@ -1,90 +1,15 @@
+## Problema
 
-# Melhoria de UI/UX das Páginas Administrativas
+Na pagina publica de agendamento, duas badges ("Agendamento Online" e a de duracao do servico) usam a cor padrao do sistema (azul) em vez das cores personalizadas da loja. Alem disso, o resumo do caminho (breadcrumb/summary) e o conteudo ficam colados no card do estabelecimento, sem respiro visual.
 
-Revisão completa do layout e experiência de uso do painel administrativo, sem alterar a página pública de agendamento. Foco em: hierarquia visual clara, cabeçalhos descritivos, estados vazios com ilustrações, consistência de componentes, e sidebar mais organizada.
+## Alteracoes
 
----
+**Arquivo: `src/pages/AgendamentoPublico.tsx`**
 
-## 1. Sidebar (AppSidebar.tsx)
+1. **Badge "Agendamento Online"** (linha ~668): Aplicar `style={{ backgroundColor: corPrimaria + '15', color: corPrimaria, borderColor: corPrimaria + '30' }}` e remover `variant="secondary"` para que use as cores da loja.
 
-- Agrupar itens por seção com labels semânticos: **Principal** (Dashboard, Agendamentos), **Negócio** (Serviços, Profissionais, Clientes), **Ferramentas** (Relatórios, WhatsApp), **Sistema** (Configurações, Preview Loja)
-- Visual refinado: adicionar separadores visuais entre grupos
-- Footer: melhorar card do usuário com avatar/iniciais colorido
-- Manter sidebar `collapsible="none"` (desktop) mas garantir responsividade mobile
+2. **Badge de duracao do servico** (linha ~873): Mesmo tratamento — aplicar as cores da loja via inline style em vez de `variant="secondary"`.
 
-## 2. Layout Geral (AppLayout.tsx)
+3. **Espacamento entre card do estabelecimento e o conteudo abaixo**: Adicionar `mt-6` ou `mt-8` no container do sticky summary (linha ~724) e no container do stepper/conteudo principal, para criar respiro entre o card do perfil e o restante da pagina. Tambem ajustar o padding/margin do bloco que envolve o stepper e os steps.
 
-- Header: adicionar breadcrumb ou título da página atual para contexto
-- Melhorar espaçamento e max-width do conteúdo para não ficar espalhado em telas grandes
-
-## 3. Dashboard
-
-- Cabeçalho: adicionar saudação personalizada ("Olá, [nome]!") e subtítulo com data atual
-- KPI Cards: melhorar hover com microanimação, adicionar indicador de tendência (seta up/down)
-- Calendário: arredondar cards de agendamento, melhorar contraste de cores
-
-## 4. Agendamentos
-
-- Cabeçalho: adicionar subtítulo descritivo ("Gerencie todos os seus agendamentos")
-- Filtros: layout em card com label mais visível, ícone nos campos de data
-- Cards de agendamento: reorganizar em layout mais limpo, com separação visual clara entre info do cliente, serviço/horário e ações
-- Estado vazio: ícone grande + mensagem + CTA para criar agendamento
-- Loading: usar skeleton cards em vez de texto "Carregando..."
-
-## 5. Serviços
-
-- Cabeçalho: subtítulo descritivo
-- Cards: refinar hover, adicionar badge de categoria no card
-- Estado vazio: ícone ilustrativo + CTA
-
-## 6. Profissionais
-
-- Cabeçalho: subtítulo descritivo
-- Cards: refinar avatar com borda sutil, melhor organização das infos de comissão
-- Estado vazio: ícone ilustrativo + CTA
-
-## 7. Clientes (CRM)
-
-- Header: já tem subtítulo, apenas padronizar estilo com demais páginas
-- KPI cards: adicionar ícones com gradiente (consistente com Dashboard)
-- Remover padding duplo (já tem padding no layout)
-
-## 8. Relatórios
-
-- Cabeçalho: subtítulo descritivo
-- KPI cards: padronizar com mesmo estilo de gradiente do Dashboard
-- Gráficos: arredondar container, melhorar tooltip visual
-
-## 9. WhatsApp Chat
-
-- Estado desconectado: melhorar visual com ilustração mais acolhedora
-- Chat: melhorar bolhas de mensagem, timestamps e separadores de data
-
-## 10. Configurações
-
-- Tabs: estilo pill/segmented mais moderno, ícone em cada tab
-- Manter funcionalidade existente, só melhorar visual
-
-## 11. Preview Loja
-
-- Já está bom, apenas padronizar cabeçalho com mesmo estilo
-
----
-
-## Detalhes Técnicos
-
-**Arquivos a editar:**
-- `src/components/AppSidebar.tsx` — grupos visuais, avatar no footer
-- `src/components/AppLayout.tsx` — header com título de página, max-width
-- `src/pages/Dashboard.tsx` — saudação, melhorar KPIs
-- `src/pages/Agendamentos.tsx` — subtítulo, skeleton, estado vazio
-- `src/pages/Servicos.tsx` — subtítulo, estado vazio
-- `src/pages/Profissionais.tsx` — subtítulo, estado vazio
-- `src/pages/Clientes.tsx` — padronizar KPIs, remover padding duplo
-- `src/pages/Relatorios.tsx` — subtítulo, padronizar KPIs
-- `src/pages/WhatsAppChat.tsx` — visual do estado desconectado
-- `src/pages/Configuracoes.tsx` — ícones nas tabs
-- `src/index.css` — eventuais novos tokens/animações utilitárias
-
-**Nenhuma mudança no banco de dados.**
-**Nenhuma mudança nas páginas públicas.**
+Nenhuma alteracao em paginas administrativas ou banco de dados.

@@ -665,7 +665,7 @@ export default function AgendamentoPublico() {
                 {prestadorInfo.nome_negocio || "Agendamento Online"}
               </h1>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-1">
-                <Badge variant="secondary" className="text-xs font-normal">
+                <Badge variant="outline" className="text-xs font-normal border" style={{ backgroundColor: corPrimaria + '15', color: corPrimaria, borderColor: corPrimaria + '30' }}>
                   <CalendarIcon className="h-3 w-3 mr-1" /> Agendamento Online
                 </Badge>
                 {prestadorInfo.endereco && (
@@ -721,7 +721,7 @@ export default function AgendamentoPublico() {
 
       {/* ========== STICKY SUMMARY ========== */}
       {step > 0 && summaryParts.length > 0 && (
-        <div className="sticky top-0 z-30 glassmorphism border-b border-white/20 shadow-sm">
+        <div className="sticky top-0 z-30 mt-6 glassmorphism border-b border-white/20 shadow-sm">
           <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-foreground overflow-x-auto whitespace-nowrap">
               {summaryParts.map((part, i) => (
@@ -738,7 +738,7 @@ export default function AgendamentoPublico() {
       )}
 
       {/* ========== STEPPER ========== */}
-      <div className="max-w-4xl mx-auto px-4 pt-8 pb-2">
+      <div className="max-w-4xl mx-auto px-4 pt-10 pb-2">
         <div className="flex items-center justify-between relative">
           <div className="absolute top-5 left-0 right-0 h-0.5 bg-border/50 mx-8 md:mx-12" />
           <div
@@ -870,7 +870,7 @@ export default function AgendamentoPublico() {
                             <span className="text-xl font-bold" style={{ color: corPrimaria }}>
                               {formatCurrency(s.preco)}
                             </span>
-                            <Badge variant="secondary" className="text-xs gap-1 px-2.5 py-1">
+                            <Badge variant="outline" className="text-xs gap-1 px-2.5 py-1 border" style={{ backgroundColor: corPrimaria + '15', color: corPrimaria, borderColor: corPrimaria + '30' }}>
                               <Clock className="h-3.5 w-3.5" />
                               {s.duracao} min
                             </Badge>
