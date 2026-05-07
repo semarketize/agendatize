@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import NovoAgendamentoModal from "@/components/dashboard/NovoAgendamentoModal";
+import WhatsAppTemplates from "@/components/dashboard/WhatsAppTemplates";
 
 interface ClientSummary {
   cliente_nome: string;
@@ -627,7 +628,14 @@ export default function Clientes() {
           <TabsTrigger value="segments" className="gap-1">
             <Filter className="h-3.5 w-3.5" /> Segmentos
           </TabsTrigger>
+          <TabsTrigger value="templates" className="gap-1">
+            <MessageCircle className="h-3.5 w-3.5" /> Templates
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="templates" className="mt-4">
+          <WhatsAppTemplates />
+        </TabsContent>
 
         <TabsContent value="todos" className="space-y-4 mt-4">
           {/* Filters */}
