@@ -5,6 +5,7 @@ import CuponsTab from "@/components/configuracoes/CuponsTab";
 import LojaPublicaTab from "@/components/configuracoes/LojaPublicaTab";
 import DiagnosticoTab from "@/components/configuracoes/DiagnosticoTab";
 import IntegracoesTab from "@/components/configuracoes/IntegracoesTab";
+import WhatsAppTab from "@/components/configuracoes/WhatsAppTab";
 
 export default function Configuracoes() {
   return (
@@ -18,6 +19,7 @@ export default function Configuracoes() {
           <TabsTrigger value="loja">Loja Pública</TabsTrigger>
           <TabsTrigger value="diagnostico">Diagnóstico</TabsTrigger>
           <TabsTrigger value="integracoes">Integrações</TabsTrigger>
+          <TabsTrigger value="whatsapp">WhatsApp</TabsTrigger>
         </TabsList>
         <TabsContent value="perfil"><PerfilTab /></TabsContent>
         <TabsContent value="horarios"><HorariosTab /></TabsContent>
@@ -25,6 +27,7 @@ export default function Configuracoes() {
         <TabsContent value="loja"><LojaPublicaTab /></TabsContent>
         <TabsContent value="diagnostico"><DiagnosticoTab /></TabsContent>
         <TabsContent value="integracoes"><IntegracoesTab /></TabsContent>
+        <TabsContent value="whatsapp"><WhatsAppTab /></TabsContent>
       </Tabs>
     </div>
   );

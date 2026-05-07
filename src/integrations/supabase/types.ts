@@ -627,6 +627,75 @@ export type Database = {
         }
         Relationships: []
       }
+      zapi_instances: {
+        Row: {
+          connected: boolean
+          created_at: string
+          id: string
+          instance_id: string
+          instance_name: string | null
+          instance_token: string
+          phone_connected: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connected?: boolean
+          created_at?: string
+          id?: string
+          instance_id: string
+          instance_name?: string | null
+          instance_token: string
+          phone_connected?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connected?: boolean
+          created_at?: string
+          id?: string
+          instance_id?: string
+          instance_name?: string | null
+          instance_token?: string
+          phone_connected?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      zapi_message_log: {
+        Row: {
+          agendamento_id: string
+          error_details: string | null
+          id: string
+          sent_at: string
+          status: string
+          telefone_destino: string
+          tipo: string
+          user_id: string
+        }
+        Insert: {
+          agendamento_id: string
+          error_details?: string | null
+          id?: string
+          sent_at?: string
+          status?: string
+          telefone_destino: string
+          tipo: string
+          user_id: string
+        }
+        Update: {
+          agendamento_id?: string
+          error_details?: string | null
+          id?: string
+          sent_at?: string
+          status?: string
+          telefone_destino?: string
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
