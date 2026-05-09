@@ -843,6 +843,25 @@ export type Database = {
     }
     Functions: {
       cancel_by_token: { Args: { p_token: string }; Returns: boolean }
+      create_public_agendamento: {
+        Args: {
+          p_aceite_termos?: boolean
+          p_cliente_email?: string
+          p_cliente_nome: string
+          p_cliente_telefone: string
+          p_cupom_codigo?: string
+          p_data_hora: string
+          p_observacoes?: string
+          p_prestador_id: string
+          p_profissional_id: string
+          p_servico_id: string
+        }
+        Returns: {
+          id: string
+          token_avaliacao: string
+          token_cancelamento: string
+        }[]
+      }
       generate_slug: { Args: { input_text: string }; Returns: string }
       get_agendamento_by_cancel_token: {
         Args: { p_token: string }
