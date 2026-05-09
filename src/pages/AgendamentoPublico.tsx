@@ -439,27 +439,24 @@ export default function AgendamentoPublico() {
       const profId = selectedProfissional && selectedProfissional.id !== "sem-preferencia"
         ? selectedProfissional.id : null;
 
-      const { data: inserted, error } = await supabase.from("agendamentos").insert({
-        prestador_id: resolvedPrestadorId,
-        servico_id: selectedServico.id,
-        profissional_id: profId,
-        data_hora: dataHora.toISOString(),
-        data_fim: dataFim.toISOString(),
-        cliente_nome: clienteNome.trim(),
-        cliente_telefone: clienteTelefone.trim(),
-        cliente_email: clienteEmail.trim() || null,
-        observacoes: observacoes.trim() || null,
-        valor_final: valorFinal,
-        valor_desconto: desconto > 0 ? desconto : 0,
-        cupom_aplicado: cupomAplicado?.codigo || null,
-        aceite_termos: aceiteTermos,
-      }).select("id, token_cancelamento, token_avaliacao").single();
+      // 🔒 SEGURANÇA: agendamento é criado via RPC server-side. Preço, duração,
+      // desconto e cupom são recalculados no banco — impede tampering de valor_final
+      // pela DevTools (CWE-565). O cupom é validado e incrementado atomicamente.
+      const { data: rpcRows, error } = await supabase.rpc("create_public_agendamento", {
+        p_prestador_id: resolvedPrestadorId,
+        p_servico_id: selectedServico.id,
+        p_profissional_id: profId,
+        p_data_hora: dataHora.toISOString(),
+        p_cliente_nome: clienteNome.trim(),
+        p_cliente_telefone: clienteTelefone.trim(),
+        p_cliente_email: clienteEmail.trim() || null,
+        p_observacoes: observacoes.trim() || null,
+        p_cupom_codigo: cupomAplicado?.codigo || null,
+        p_aceite_termos: aceiteTermos,
+      });
 
       if (error) throw error;
-
-      if (cupomAplicado) {
-        await supabase.rpc("increment_cupom_uso", { p_cupom_id: cupomAplicado.id });
-      }
+      const inserted = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
 
       // Save client data to localStorage for future visits
       try {
