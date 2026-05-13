@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://bloom-calendar-app.lovable.app/sitemap.xml
