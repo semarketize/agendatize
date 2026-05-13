@@ -1,0 +1,109 @@
+name: Block .env Files
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+jobs:
+  check-env-files:
+    name: Check for .env files in repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for .env files
+        run: |
+          echo "🔍 Scanning repository for .env files..."
+          
+          # Find all .env files (including hidden ones)
+          ENV_FILES=$(find . -type f \( \
+            -name ".env" -o \
+            -name ".env.*" \
+          \) | grep -v node_modules | grep -v .git/ || true)
+          
+          if [ -n "$ENV_FILES" ]; then
+            echo "❌ ERROR: .env files detected in repository:"
+            echo "$ENV_FILES"
+            echo ""
+            echo "🛡️  Security Policy: Environment files must NEVER be committed."
+            echo "   - Remove these files from git: git rm --cached <file>"
+            echo "   - Add them to .gitignore if not already present"
+            echo "   - Rotate any exposed secrets immediately"
+            exit 1
+          else
+            echo "✅ No .env files found in repository."
+          fi
+
+      - name: Check .gitignore covers .env files
+        run: |
+          echo "🔍 Verifying .gitignore protection for .env files..."
+          
+          if [ ! -f .gitignore ]; then
+            echo "❌ ERROR: .gitignore file missing"
+            exit 1
+          fi
+          
+          MISSING=0
+          
+          if ! grep -q "^\.env$" .gitignore; then
+            echo "❌ .gitignore missing '.env' entry"
+            MISSING=1
+          fi
+          
+          if ! grep -q "\.env\.\*" .gitignore; then
+            echo "❌ .gitignore missing '.env.*' pattern"
+            MISSING=1
+          fi
+          
+          if [ $MISSING -eq 1 ]; then
+            echo ""
+            echo "🛡️  Add these lines to .gitignore:"
+            echo "   .env"
+            echo "   .env.example"
+            echo "   .env.local"
+            echo "   .env.*.local"
+            exit 1
+          else
+            echo "✅ .gitignore properly protects .env files"
+          fi
+
+      - name: Scan for hardcoded secrets in source
+        run: |
+          echo "🔍 Scanning source code for hardcoded secrets..."
+          
+          # Patterns for common secrets
+          PATTERNS=(
+            "VITE_SUPABASE_PUBLISHABLE_KEY=\""
+            "VITE_SUPABASE_SERVICE_ROLE_KEY=\""
+            "ZAPI_CLIENT_TOKEN=\""
+            "LOVABLE_API_KEY=\""
+            "password=\"[^\"]+\""
+            "api[_-]?key=\"[^\"]+\""
+            "secret=\"[^\"]+\""
+            "token=\"[^\"]+\""
+          )
+          
+          VIOLATIONS=0
+          
+          # Check TypeScript/TSX files but exclude test fixtures and generated files
+          for pattern in "${PATTERNS[@]}"; do
+            RESULTS=$(grep -ri "$pattern" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" --include="*.json" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git . || true)
+            if [ -n "$RESULTS" ]; then
+              echo "⚠️  Potential secret pattern found: $pattern"
+              echo "$RESULTS"
+              echo ""
+              VIOLATIONS=1
+            fi
+          done
+          
+          if [ $VIOLATIONS -eq 1 ]; then
+            echo "⚠️  WARNING: Review the files above for accidentally committed secrets."
+            echo "   - Remove secrets from code and use environment variables"
+            echo "   - Rotate any exposed credentials immediately"
+            # Don't fail the build for this check — it's a warning
+          else
+            echo "✅ No hardcoded secrets detected in source files."
+          fi
