@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public can read horarios for booking" ON public.configuracao_horario;
