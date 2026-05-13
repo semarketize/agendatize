@@ -7,16 +7,19 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Verify cron secret or Authorization header to prevent unauthorized triggers
+    // 🔒 SEGURANÇA [VULN-2]: CRON_SECRET é OBRIGATÓRIO (fail-secure).
+    // O fallback "backward compat" anterior permitia disparos não-autenticados → spam massivo (CWE-862).
+    const expectedSecret = Deno.env.get("CRON_SECRET");
+    if (!expectedSecret) {
+      console.error("CRON_SECRET not configured — refusing to run");
+      return new Response(JSON.stringify({ error: "Cron not configured" }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const cronSecret = req.headers.get("x-cron-secret");
     const authHeader = req.headers.get("Authorization");
-    const expectedSecret = Deno.env.get("CRON_SECRET");
-
-    let authorized = false;
-    if (expectedSecret && cronSecret === expectedSecret) {
-      authorized = true;
-    }
-    // Also allow authenticated admin calls
+    let authorized = cronSecret === expectedSecret;
     if (!authorized && authHeader?.startsWith("Bearer ")) {
       const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
       const supabaseUrlCheck = Deno.env.get("SUPABASE_URL")!;
@@ -25,12 +28,19 @@ Deno.serve(async (req) => {
       });
       const token = authHeader.replace("Bearer ", "");
       const { data: claims } = await userClient.auth.getClaims(token);
+      // Only admins can trigger via Authorization header
       if (claims?.claims?.sub) {
-        authorized = true;
+        const adminDb = createClient(supabaseUrlCheck, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+        const { data: role } = await adminDb
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", claims.claims.sub)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (role) authorized = true;
       }
     }
-    // If CRON_SECRET is not set, allow the call (backward compat until secret is configured)
-    if (!authorized && expectedSecret) {
+    if (!authorized) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -236,8 +246,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    // 🔒 SEGURANÇA [VULN-8]: nunca vazar mensagem interna (CWE-209)
     console.error("zapi-send-reminder error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
