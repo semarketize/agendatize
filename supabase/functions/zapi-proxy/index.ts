@@ -70,10 +70,26 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        // Accept user_id from body only for public template sends
-        if (!user_id) {
-          return new Response(JSON.stringify({ error: "Missing user_id" }), {
+        // 🔒 SEGURANÇA [VULN-3]: amarrar o envio público a um agendamento real (CWE-639)
+        // Antes, qualquer um podia mandar WhatsApp por qualquer instância passando user_id arbitrário.
+        if (!user_id || !agendamento_id || !phone) {
+          return new Response(JSON.stringify({ error: "Missing user_id, agendamento_id or phone" }), {
             status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const verifier = createClient(supabaseUrl, supabaseServiceKey);
+        const cleanPhoneCheck = String(phone).replace(/\D/g, "").slice(-11);
+        const { data: ag } = await verifier
+          .from("agendamentos")
+          .select("id, prestador_id, cliente_telefone, created_at")
+          .eq("id", agendamento_id)
+          .eq("prestador_id", user_id)
+          .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString())
+          .maybeSingle();
+        if (!ag || ag.cliente_telefone.replace(/\D/g, "").slice(-11) !== cleanPhoneCheck) {
+          return new Response(JSON.stringify({ error: "Booking not found or mismatched" }), {
+            status: 403,
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
@@ -391,8 +407,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    // 🔒 SEGURANÇA [VULN-8]: mensagem genérica ao cliente (CWE-209)
     console.error("zapi-proxy error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

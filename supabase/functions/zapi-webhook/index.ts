@@ -12,16 +12,22 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Validate webhook token if configured
+    // 🔒 SEGURANÇA [VULN-1]: webhook secret é OBRIGATÓRIO (fail-secure).
+    // Sem isso, qualquer um poderia injetar mensagens forjadas no CRM (CWE-306).
     const webhookSecret = Deno.env.get("ZAPI_WEBHOOK_SECRET");
-    if (webhookSecret) {
-      const incomingToken = req.headers.get("x-webhook-secret") || req.headers.get("authorization");
-      if (incomingToken !== webhookSecret && incomingToken !== `Bearer ${webhookSecret}`) {
-        return new Response(JSON.stringify({ error: "Invalid webhook secret" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+    if (!webhookSecret) {
+      console.error("ZAPI_WEBHOOK_SECRET not configured — rejecting all calls");
+      return new Response(JSON.stringify({ error: "Webhook not configured" }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const incomingToken = req.headers.get("x-webhook-secret") || req.headers.get("authorization");
+    if (incomingToken !== webhookSecret && incomingToken !== `Bearer ${webhookSecret}`) {
+      return new Response(JSON.stringify({ error: "Invalid webhook secret" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -127,8 +133,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    // 🔒 SEGURANÇA [VULN-8]: nunca vazar mensagem interna ao cliente (CWE-209)
     console.error("zapi-webhook error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
