@@ -71,3 +71,30 @@ Yes, you can!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+
+## 🔐 Security Policy
+
+### Environment Files
+
+`.env` files and all variants (`.env.local`, `.env.*.local`, `.env.example`) **must NEVER be committed** to this repository. They contain sensitive credentials and configuration.
+
+**GitHub Actions CI** automatically blocks pushes and PRs that include `.env` files. See `.github/workflows/block-env-files.yml`.
+
+**Pre-commit hook** (optional, recommended for local development):
+```sh
+git config core.hooksPath .githooks
+```
+
+This hook blocks commits containing `.env` files before they leave your machine.
+
+### If You Accidentally Commited Secrets
+
+1. **Remove the file from git** (keep local copy): `git rm --cached .env`
+2. **Add to `.gitignore`** (already configured in this repo)
+3. **Rotate the exposed credentials immediately** in the respective service dashboards
+4. **Force-push the cleaned history** if the commit was already pushed
+
+### Secret Scanning
+
+The CI pipeline also warns about hardcoded secrets in source files. All secrets must be injected via environment variables at build/deploy time.
+
