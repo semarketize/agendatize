@@ -1,0 +1,14 @@
+# Agendatize
+
+> Plataforma SaaS de agendamento online para prestadores de serviço no Brasil — agenda digital, gestão de equipe, clientes, cupons e relatórios.
+
+Agendatize permite que profissionais e pequenos negócios criem uma loja pública personalizada onde clientes agendam serviços 24h. Inclui dashboard, gestão de profissionais com comissões, cupons de desconto, relatórios financeiros e integração com WhatsApp.
+
+## Pages
+
+- [Home](/): Apresentação da plataforma e funcionalidades.
+- [Entrar](/auth): Acesso ao painel administrativo para clientes Agendatize.
+
+## Optional
+
+- Cadastro de novas contas é feito manualmente via WhatsApp (https://wa.me/5575992794737).
