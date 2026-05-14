@@ -1,15 +1,29 @@
-## Problema
+## Diagnóstico
 
-Na pagina publica de agendamento, duas badges ("Agendamento Online" e a de duracao do servico) usam a cor padrao do sistema (azul) em vez das cores personalizadas da loja. Alem disso, o resumo do caminho (breadcrumb/summary) e o conteudo ficam colados no card do estabelecimento, sem respiro visual.
+O erro não vem da senha nem do formulário de login. O app está chamando o backend com uma chave pública JWT inválida.
 
-## Alteracoes
+A causa provável está em `vite.config.ts`: foi adicionada uma chave fallback hardcoded, mas o payload dela está incorreto:
 
-**Arquivo: `src/pages/AgendamentoPublico.tsx`**
+```text
+iss atual: HS256
+iss correto: supabase
+```
 
-1. **Badge "Agendamento Online"** (linha ~668): Aplicar `style={{ backgroundColor: corPrimaria + '15', color: corPrimaria, borderColor: corPrimaria + '30' }}` e remover `variant="secondary"` para que use as cores da loja.
+Por isso o backend responde `Invalid API key` tanto no preview quanto na Vercel quando o build usa esse fallback ou quando a variável de ambiente fica ausente/incorreta.
 
-2. **Badge de duracao do servico** (linha ~873): Mesmo tratamento — aplicar as cores da loja via inline style em vez de `variant="secondary"`.
+O backend hospedado está saudável; então o problema é de configuração/build do frontend, não de indisponibilidade do banco/autenticação.
 
-3. **Espacamento entre card do estabelecimento e o conteudo abaixo**: Adicionar `mt-6` ou `mt-8` no container do sticky summary (linha ~724) e no container do stepper/conteudo principal, para criar respiro entre o card do perfil e o restante da pagina. Tambem ajustar o padding/margin do bloco que envolve o stepper e os steps.
+## Plano de correção
 
-Nenhuma alteracao em paginas administrativas ou banco de dados.
+1. Remover o fallback incorreto em `vite.config.ts` e substituir pela chave pública correta já fornecida pelo projeto, ou preferencialmente fazer o build falhar claramente quando as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` não existirem.
+2. Garantir que o frontend use sempre uma única fonte confiável para:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SUPABASE_PROJECT_ID`
+3. Manter `src/integrations/supabase/client.ts` intacto, porque ele é arquivo gerado automaticamente.
+4. Validar depois da alteração que a chave embutida no app tem `iss: supabase` e que o login deixa de retornar `Invalid API key`.
+5. Orientar o redeploy na Vercel após a correção, porque o domínio customizado só receberá a nova configuração depois de um novo build.
+
+## Observação importante
+
+As variáveis na Vercel podem estar “corretas”, mas se o build estiver pegando um fallback hardcoded inválido ou uma variável com nome/valor antigo, o resultado final continua sendo a chave errada no JavaScript publicado.
