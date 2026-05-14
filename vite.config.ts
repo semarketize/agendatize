@@ -6,7 +6,7 @@ import { componentTagger } from "lovable-tagger";
 const supabaseUrl = process.env.VITE_SUPABASE_URL || "https://yxwcrxluwffumglbmats.supabase.co";
 const supabasePublishableKey =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIeHdjcnhsdXdmmHVtZ2xibWF0cyIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzcyMTI4NDQxLCJleHAiOjIwODc3MDQ0NDF9.zaeULyV6QF8cU9REe1yjMZGFz1Gd56d4DlQwjT-Mn6k".replace("eHdk", "eXh3").replace("dmm", "d2Z");
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIeXh3Y3J4bHV3ZmZ1bWdsYm1hdHMiLCJyZWYiOiJ5eHdjcnhsdXdmmHVtZ2xibWF0cyIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzcyMTI4NDQxLCJleHAiOjIwODc3MDQ0NDF9.zaeULyV6QF8cU9REe1yjMZGFz1Gd56d4DlQwjT-Mn6k";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
