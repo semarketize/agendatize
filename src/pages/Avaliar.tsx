@@ -55,12 +55,13 @@ export default function Avaliar() {
       }
 
       const [svcRes, profRes, profileRes] = await Promise.all([
-        supabase.from("servicos").select("nome, preco, duracao").eq("id", ag.servico_id).maybeSingle(),
+        (supabase.rpc as any)("get_public_servico_info", { p_servico_id: ag.servico_id }),
         ag.profissional_id ? supabase.from("profissionais").select("nome").eq("id", ag.profissional_id).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from("profiles").select("cor_primaria, cor_fundo").eq("id", ag.prestador_id).maybeSingle(),
       ]);
 
-      setServico(svcRes.data);
+      const svcRow = Array.isArray(svcRes.data) ? svcRes.data[0] : svcRes.data;
+      setServico(svcRow || null);
       setProfissionalNome(profRes.data?.nome || null);
       setCorPrimaria(profileRes.data?.cor_primaria || "#3b82f6");
       setCorFundo(profileRes.data?.cor_fundo || "#f8fafc");
