@@ -49,13 +49,14 @@ export default function CancelarAgendamento() {
 
       // Load service, professional, policy and slug in parallel
       const [svcRes, profRes, profileRes, lojaRes] = await Promise.all([
-        supabase.from("servicos").select("nome, duracao, preco").eq("id", ag.servico_id).maybeSingle(),
+        (supabase.rpc as any)("get_public_servico_info", { p_servico_id: ag.servico_id }),
         ag.profissional_id ? supabase.from("profissionais").select("nome").eq("id", ag.profissional_id).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from("profiles").select("politica_cancelamento, cor_primaria, cor_secundaria, cor_fundo").eq("id", ag.prestador_id).maybeSingle(),
         supabase.from("loja_publica").select("slug").eq("prestador_id", ag.prestador_id).maybeSingle(),
       ]);
 
-      setServico(svcRes.data);
+      const svcRow = Array.isArray(svcRes.data) ? svcRes.data[0] : svcRes.data;
+      setServico(svcRow || null);
       setProfissional(profRes.data);
       setPolitica(profileRes.data?.politica_cancelamento || "24h");
       setCorPrimaria(profileRes.data?.cor_primaria || "#3b82f6");
