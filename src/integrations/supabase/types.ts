@@ -933,6 +933,15 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_bloqueio"]
         }[]
       }
+      get_public_servico_info: {
+        Args: { p_servico_id: string }
+        Returns: {
+          duracao: number
+          id: string
+          nome: string
+          preco: number
+        }[]
+      }
       get_slots_for_date: {
         Args: {
           p_date_end: string
