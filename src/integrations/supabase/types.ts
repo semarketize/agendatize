@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      abuse_rate_limit_events: {
+        Row: {
+          created_at: string
+          id: string
+          identifier_hash: string
+          metadata: Json
+          scope: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          identifier_hash: string
+          metadata?: Json
+          scope: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identifier_hash?: string
+          metadata?: Json
+          scope?: string
+        }
+        Relationships: []
+      }
       admin_logs: {
         Row: {
           action: string
@@ -861,6 +885,16 @@ export type Database = {
           token_avaliacao: string
           token_cancelamento: string
         }[]
+      }
+      enforce_abuse_rate_limit: {
+        Args: {
+          p_identifier: string
+          p_max_attempts: number
+          p_metadata?: Json
+          p_scope: string
+          p_window: string
+        }
+        Returns: undefined
       }
       generate_slug: { Args: { input_text: string }; Returns: string }
       get_agendamento_by_cancel_token: {
