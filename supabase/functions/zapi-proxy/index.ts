@@ -93,6 +93,31 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
+
+        const rateLimitChecks = [
+          verifier.rpc("enforce_abuse_rate_limit", {
+            p_scope: "whatsapp_public_confirmation_booking_10min",
+            p_identifier: String(agendamento_id),
+            p_max_attempts: 3,
+            p_window: "00:10:00",
+            p_metadata: { user_id, agendamento_id },
+          }),
+          verifier.rpc("enforce_abuse_rate_limit", {
+            p_scope: "whatsapp_public_confirmation_phone_hour",
+            p_identifier: `${user_id}:${cleanPhoneCheck}`,
+            p_max_attempts: 6,
+            p_window: "01:00:00",
+            p_metadata: { user_id, agendamento_id },
+          }),
+        ];
+        const rateLimitResults = await Promise.all(rateLimitChecks);
+        if (rateLimitResults.some((result) => result.error)) {
+          return new Response(JSON.stringify({ error: "Too many attempts" }), {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
         targetUserId = user_id;
       }
     } else {
