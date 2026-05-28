@@ -51,13 +51,76 @@ export async function publishLojaPublica(userId: string) {
     slug = existing.slug;
   }
 
+  // Allowlist sensitive fields to match server-side sync_loja_publica() sanitization.
+  // loja_publica is publicly readable, so never write raw rows here.
+  const p: any = profileRes.data || {};
+  const safeProfile = {
+    id: p.id,
+    nome_negocio: p.nome_negocio,
+    descricao_negocio: p.descricao_negocio,
+    logo_url: p.logo_url,
+    banner_url: p.banner_url,
+    email: p.email,
+    telefone: p.telefone,
+    endereco: p.endereco,
+    whatsapp: p.whatsapp,
+    instagram: p.instagram,
+    facebook: p.facebook,
+    cor_primaria: p.cor_primaria,
+    cor_secundaria: p.cor_secundaria,
+    cor_fundo: p.cor_fundo,
+    politica_cancelamento: p.politica_cancelamento,
+    politica_privacidade: p.politica_privacidade,
+    termos_uso: p.termos_uso,
+    full_name: p.full_name,
+  };
+
+  const safeProfissionais = (profRes.data || []).map((pr: any) => ({
+    id: pr.id,
+    nome: pr.nome,
+    descricao: pr.descricao,
+    foto_perfil_url: pr.foto_perfil_url,
+    cor: pr.cor,
+    servicos_ids: pr.servicos_ids,
+    ativo: pr.ativo,
+  }));
+
+  const safeHorarios = (horariosRes.data || []).map((ch: any) => ({
+    dia_semana: ch.dia_semana,
+    horario_inicio: ch.horario_inicio,
+    horario_fim: ch.horario_fim,
+    intervalo_inicio: ch.intervalo_inicio,
+    intervalo_fim: ch.intervalo_fim,
+    tempo_buffer: ch.tempo_buffer,
+    ativo: ch.ativo,
+  }));
+
+  const safeBloqueios = (bloqueiosRes.data || []).map((bh: any) => ({
+    id: bh.id,
+    prestador_id: bh.prestador_id,
+    profissional_id: bh.profissional_id,
+    data_inicio: bh.data_inicio,
+    data_fim: bh.data_fim,
+    tipo: bh.tipo,
+    ativo: bh.ativo,
+  }));
+
+  // If provider is blocked, mark loja inactive and skip publishing snapshot.
+  if (p.bloqueado === true) {
+    await supabase
+      .from("loja_publica")
+      .update({ ativa: false, updated_at: new Date().toISOString() })
+      .eq("prestador_id", userId);
+    return slug;
+  }
+
   const payload = {
     prestador_id: userId,
-    prestador_info: profileRes.data as any,
+    prestador_info: safeProfile as any,
     servicos: (servicosRes.data || []) as any,
-    profissionais: (profRes.data || []) as any,
-    configuracoes_horario_json: JSON.stringify(horariosRes.data || []),
-    bloqueios_horario: (bloqueiosRes.data || []) as any,
+    profissionais: safeProfissionais as any,
+    configuracoes_horario_json: JSON.stringify(safeHorarios),
+    bloqueios_horario: safeBloqueios as any,
     agendamentos: [],
     ativa: true,
     slug,
