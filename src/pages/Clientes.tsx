@@ -305,7 +305,7 @@ export default function Clientes() {
     queryFn: async () => {
       const { data } = await supabase
         .from("zapi_instances")
-        .select("id, instance_id, instance_token, connected")
+        .select("id, connected")
         .eq("user_id", user!.id)
         .maybeSingle();
       return data;
