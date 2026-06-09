@@ -55,7 +55,7 @@ export default function WhatsAppChat() {
     queryFn: async () => {
       const { data } = await supabase
         .from("zapi_instances")
-        .select("*")
+        .select("id, connected, instance_name, phone_connected, message_templates")
         .eq("user_id", user!.id)
         .maybeSingle();
       return data;
