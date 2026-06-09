@@ -560,10 +560,9 @@ export default function Clientes() {
       try {
         const cl = clients.find((c) => c.cliente_telefone === phone);
         const personalizedMsg = replaceTemplateVars(bulkMsg, cl, bizProfile);
-        await supabase.functions.invoke("zapi-send", {
+        await supabase.functions.invoke("zapi-proxy", {
           body: {
-            instance_id: zapiInstance.instance_id,
-            instance_token: zapiInstance.instance_token,
+            action: "send-text",
             phone: fullPhone,
             message: personalizedMsg,
           },
