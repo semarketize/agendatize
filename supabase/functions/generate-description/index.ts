@@ -48,7 +48,23 @@ serve(async (req) => {
       });
     }
 
-    const { nome, descricao_atual } = await req.json();
+    const body = await req.json().catch(() => ({}));
+    const rawNome = typeof body?.nome === "string" ? body.nome : "";
+    const rawDesc = typeof body?.descricao_atual === "string" ? body.descricao_atual : "";
+    // Strip control characters to mitigate prompt-injection via hidden tokens
+    const sanitize = (s: string) => s.replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+    const nome = sanitize(rawNome);
+    const descricao_atual = sanitize(rawDesc);
+    if (!nome || nome.length > 200) {
+      return new Response(JSON.stringify({ error: "Invalid nome (1-200 chars required)" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (descricao_atual && descricao_atual.length > 1000) {
+      return new Response(JSON.stringify({ error: "Description too long (max 1000 chars)" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
